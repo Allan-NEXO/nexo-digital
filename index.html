@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXO Digital — Tu negocio en Google por $995 al año</title>
+<meta name="description" content="Página web todo incluido por $995 MXN al año: tu propio dominio .com, hosting, diseño para celular y computadora, botón directo a WhatsApp y 5 correos corporativos. Demo gratis antes de pagar.">
+<!-- Meta Pixel Code — Píxel NEXO Digital (1584880390328304) -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1584880390328304');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Oswald auto-hospedada (misma que el catálogo pulido): gigante condensada estilo Noomo */
+  @font-face{font-family:'Oswald';src:url('img/fonts/oswald-500.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+  @font-face{font-family:'Oswald';src:url('img/fonts/oswald-600.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+  @font-face{font-family:'Oswald';src:url('img/fonts/oswald-700.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+  :root{
+    --bg:#DEDFED;          /* lavanda pálido, igual al fondo de las imágenes 3D */
+    --ink:#111114;         /* negro */
+    --muted:#55555e;
+    --line:#c9c9d6;
+    --white:#ffffff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth;overflow-x:clip} /* clip: las rotaciones anidadas (parallax+flotación) no deben ensanchar el documento */
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+    font-size:17px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:inherit}
+  img{display:block;max-width:100%}
+
+  /* ---------- header mínimo, estilo Noomo ---------- */
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:20px 22px;max-width:1200px;margin:0 auto;
+  }
+  .brand{font-weight:600;font-size:17px;letter-spacing:.14em;text-transform:uppercase}
+  .brand span{font-weight:300}
+  .head-pill{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--ink);color:#fff;text-decoration:none;
+    border-radius:999px;padding:11px 20px;
+    font-size:13px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+    white-space:nowrap;
+  }
+
+  .wrap{max-width:920px;margin:0 auto;padding:0 22px}
+
+  /* ---------- tipografía gigante (Oswald condensada, como el catálogo) ---------- */
+  .giant{
+    font-family:'Oswald','Arial Narrow',sans-serif;
+    font-weight:600;text-transform:uppercase;
+    font-size:clamp(3.4rem,13.5vw,7.6rem);
+    line-height:1;letter-spacing:.01em;
+    text-align:center;
+  }
+  .kicker{
+    text-align:center;font-size:13px;font-weight:500;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--muted);
+    margin-bottom:18px;
+  }
+  .sub{
+    text-align:center;color:var(--muted);
+    font-size:clamp(1rem,2.6vw,1.2rem);line-height:1.6;
+    max-width:560px;margin:26px auto 0;
+  }
+
+  /* ---------- objeto 3D con movimiento ---------- */
+  /* 3 capas independientes para no pelearse entre sí:
+     .obj-px = parallax por scroll (JS) · .obj-tilt = inclinación por mouse/toque (JS)
+     img / .obj-float = flotación por CSS (cada objeto con su propio ritmo).
+     Los videos en loop llevan la flotación en el wrapper .obj-float, nunca en el
+     <video> (el video solo reproduce su propio movimiento interno). */
+  .obj{margin:34px auto 0;max-width:760px}
+  .obj-px{will-change:transform}
+  .obj-tilt{
+    transition:transform .4s cubic-bezier(.2,.8,.2,1);
+    transform-style:preserve-3d;
+  }
+  .obj img{
+    width:100%;height:auto;
+    /* funde los 4 bordes de la imagen en el fondo lavanda (el fondo generado
+       es un degradado suave; sin este fundido se ve el rectángulo de la foto) */
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 94%,transparent 100%),linear-gradient(to right,transparent 0,#000 10%,#000 90%,transparent 100%);
+    -webkit-mask-composite:source-in;
+    mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 94%,transparent 100%),linear-gradient(to right,transparent 0,#000 10%,#000 90%,transparent 100%);
+    mask-composite:intersect;
+    /* flotación: cada objeto tiene su propio ritmo (variables por objeto) */
+    animation:floatY var(--fd,7s) ease-in-out var(--fdel,0s) infinite alternate;
+    will-change:transform;
+  }
+  @keyframes floatY{
+    from{transform:translateY(calc(var(--famp,20px) * -1)) rotate(calc(var(--frot,4deg) * -1))}
+    to{transform:translateY(var(--famp,20px)) rotate(var(--frot,4deg))}
+  }
+  /* hero: balanceo amplio y visible, nunca giro completo */
+  .obj-hero .obj-float{animation:heroSway 6s ease-in-out 0s infinite alternate}
+  /* videos en loop: mismo fundido de bordes que las imágenes, para que el
+     rectángulo del video no se vea sobre el fondo lavanda */
+  .obj video{
+    display:block;width:100%;height:auto;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 94%,transparent 100%),linear-gradient(to right,transparent 0,#000 10%,#000 90%,transparent 100%);
+    -webkit-mask-composite:source-in;
+    mask-image:linear-gradient(to bottom,transparent 0,#000 10%,#000 94%,transparent 100%),linear-gradient(to right,transparent 0,#000 10%,#000 90%,transparent 100%);
+    mask-composite:intersect;
+  }
+  /* flotación del wrapper (videos): mismo ritmo por objeto que las imágenes */
+  .obj-float{
+    animation:floatY var(--fd,7s) ease-in-out var(--fdel,0s) infinite alternate;
+    will-change:transform;
+  }
+  @keyframes heroSway{
+    from{transform:translateY(-16px) rotate(-3.5deg)}
+    50%{transform:translateY(6px) rotate(0deg)}
+    to{transform:translateY(18px) rotate(3.5deg)}
+  }
+  /* ritmos propios por objeto — MOVIMIENTO OBVIO (amplitud 20-30 px, rotación ±4-6°, ciclo 4-6 s).
+     Lección de Allan: lo suave se percibe como "no se mueve". El diseño es el más fuerte. */
+  .obj-dominio img{--fd:5s;--fdel:-2s;--famp:24px;--frot:5deg}
+  .obj-diseno img{--fd:4.5s;--fdel:-1s;--famp:30px;--frot:6deg}
+  .obj-dominio .obj-float{--fd:5s;--fdel:-2s;--famp:24px;--frot:5deg}
+  .obj-diseno .obj-float{--fd:4.5s;--fdel:-1s;--famp:30px;--frot:6deg}
+  .obj-whatsapp img{--fd:5.5s;--fdel:-3s;--famp:26px;--frot:5deg}
+  .obj-correos img{--fd:6s;--fdel:-2s;--famp:22px;--frot:4deg}
+  @media (prefers-reduced-motion: reduce){
+    .obj img{animation:none}
+    .obj-float{animation:none}
+    .obj video{animation:none}
+    .obj-tilt{transition:none}
+    html{scroll-behavior:auto}
+  }
+
+  /* ---------- botón pill negro ---------- */
+  .pill{
+    display:inline-flex;align-items:center;gap:10px;
+    background:var(--ink);color:#fff;text-decoration:none;
+    border-radius:999px;padding:17px 30px;
+    font-size:14px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+    border:0;cursor:pointer;
+  }
+  .pill.light{background:#fff;color:var(--ink)}
+  .pill .arrow{font-weight:400}
+  .cta-row{text-align:center;margin-top:30px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:9vh 0 12vh;text-align:center}
+  .hero .price{margin-top:34px;text-align:center}
+  .price .was{
+    display:block;color:var(--muted);font-size:17px;
+    text-decoration:line-through;text-decoration-thickness:1px;
+  }
+  .price .now{
+    display:block;font-family:'Oswald','Arial Narrow',sans-serif;font-weight:600;
+    font-size:clamp(3.6rem,12vw,6rem);line-height:1;letter-spacing:.01em;
+  }
+  .price .per{display:block;color:var(--muted);font-size:15px;margin-top:6px;letter-spacing:.06em;text-transform:uppercase}
+  .trust{
+    text-align:center;color:var(--muted);font-size:14.5px;
+    padding:0 22px 10vh;
+  }
+  .trust strong{color:var(--ink);font-weight:600}
+
+  /* ---------- secciones de beneficio: una idea por pantalla ---------- */
+  section.benefit{padding:13vh 22px;text-align:center}
+  section.benefit .num{
+    display:block;text-align:center;font-size:13px;font-weight:500;
+    letter-spacing:.22em;color:var(--muted);margin-bottom:16px;
+  }
+  section.benefit p{max-width:540px;margin:24px auto 0;color:var(--muted);font-size:clamp(1rem,2.6vw,1.18rem);line-height:1.6}
+  section.benefit p strong{color:var(--ink)}
+  section.benefit .tag{
+    display:inline-block;margin-top:22px;
+    padding:0;font-size:12px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--muted);
+  }
+  .note{
+    max-width:640px;margin:0 auto;padding:0 22px 12vh;
+    font-size:14.5px;line-height:1.65;color:var(--muted);text-align:center;
+  }
+  .note strong{color:var(--ink)}
+
+  /* ---------- bloque negro (DEMO) ---------- */
+  .black{
+    background:#0b0b0d;color:#fff;
+    padding:14vh 22px;text-align:center;
+  }
+  .black .giant{color:#fff}
+  .black p{max-width:540px;margin:26px auto 0;color:#b9b9c4;font-size:clamp(1rem,2.6vw,1.18rem);line-height:1.6}
+  .black p strong{color:#fff}
+  .black .cta-row{margin-top:32px}
+
+  /* ---------- manifiesto ---------- */
+  .manifiesto{padding:15vh 22px;text-align:center}
+  .manifiesto .giant{font-size:clamp(3.2rem,12vw,6.8rem)}
+  .manifiesto p{max-width:560px;margin:28px auto 0;color:var(--muted);font-size:clamp(1rem,2.6vw,1.18rem);line-height:1.6}
+
+  /* ---------- listas planas (servicios / clientes) ---------- */
+  .plain{padding:6vh 22px 10vh;max-width:920px;margin:0 auto}
+  .plain .pill-tag{
+    display:inline-block;padding:0;
+    font-size:13px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:26px;
+  }
+  .plain ul{list-style:none}
+  .plain ul li{
+    font-size:clamp(1.35rem,4.4vw,2.1rem);font-weight:300;
+    line-height:1.3;padding:14px 0;border-bottom:1px solid var(--line);
+  }
+  .plain ul li small{display:block;font-size:15px;color:var(--muted);font-weight:400;margin-top:4px}
+
+  /* ---------- portafolio ---------- */
+  .folio{padding:8vh 22px 12vh;max-width:920px;margin:0 auto}
+  .folio h2{
+    font-family:'Oswald','Arial Narrow',sans-serif;
+    font-weight:600;text-transform:uppercase;text-align:center;
+    font-size:clamp(2.8rem,9.5vw,5rem);line-height:1;letter-spacing:.01em;
+  }
+  .folio .sub{margin-bottom:48px}
+  .work{padding:34px 0;border-top:1px solid var(--ink)}
+  .work:last-of-type{border-bottom:1px solid var(--ink)}
+  .work h3{
+    font-family:'Oswald','Arial Narrow',sans-serif;
+    font-weight:500;font-size:clamp(1.7rem,5.5vw,2.4rem);
+    line-height:1.1;letter-spacing:.01em;
+  }
+  .work p{color:var(--muted);margin-top:10px;max-width:600px}
+  .work .tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+  .work .tags span{
+    padding:0;font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);
+  }
+  .work .tags span:not(:last-child)::after{content:"·";margin-left:8px}
+  .work .go{margin-top:20px}
+  .work .go a{
+    display:inline-flex;align-items:center;gap:10px;
+    background:var(--ink);color:#fff;text-decoration:none;
+    border-radius:999px;padding:13px 24px;
+    font-size:13px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+  }
+
+  /* ---------- upsell ---------- */
+  .upsell{padding:10vh 22px;text-align:center;max-width:920px;margin:0 auto}
+  .upsell h2{
+    font-family:'Oswald','Arial Narrow',sans-serif;
+    font-weight:600;text-transform:uppercase;
+    font-size:clamp(2.8rem,9.5vw,5rem);line-height:1;letter-spacing:.01em;
+  }
+  .upsell .big{
+    font-family:'Oswald','Arial Narrow',sans-serif;
+    font-weight:600;font-size:clamp(4rem,14vw,6.8rem);line-height:1;margin-top:26px;
+  }
+  .upsell .big small{font-size:.45em;color:var(--muted)}
+  .upsell p{color:var(--muted);max-width:560px;margin:20px auto 0}
+  .upsell p strong{color:var(--ink)}
+
+  /* ---------- pasos ---------- */
+  .steps{padding:8vh 22px 12vh;max-width:920px;margin:0 auto}
+  .steps h2{
+    font-family:'Oswald','Arial Narrow',sans-serif;
+    font-weight:600;text-transform:uppercase;text-align:center;
+    font-size:clamp(2.8rem,9.5vw,5rem);line-height:1;letter-spacing:.01em;margin-bottom:40px;
+  }
+  .steps ol{list-style:none;counter-reset:s}
+  .steps ol li{
+    counter-increment:s;
+    display:flex;gap:20px;align-items:flex-start;
+    padding:22px 0;border-top:1px solid var(--ink);
+    font-size:clamp(1.05rem,3vw,1.25rem);line-height:1.5;
+  }
+  .steps ol li:last-child{border-bottom:1px solid var(--ink)}
+  .steps ol li::before{
+    content:counter(s,decimal-leading-zero);
+    font-weight:300;font-size:1.6rem;line-height:1.2;flex:0 0 auto;
+  }
+
+  /* ---------- FAQ ---------- */
+  .faq-sec{padding:4vh 22px 12vh;max-width:920px;margin:0 auto}
+  .faq-sec h2{
+    font-family:'Oswald','Arial Narrow',sans-serif;
+    font-weight:600;text-transform:uppercase;text-align:center;
+    font-size:clamp(2.8rem,9.5vw,5rem);line-height:1;letter-spacing:.01em;margin-bottom:36px;
+  }
+  .faq-sec details{border-top:1px solid var(--ink);padding:20px 0}
+  .faq-sec details:last-child{border-bottom:1px solid var(--ink)}
+  .faq-sec summary{
+    cursor:pointer;font-size:clamp(1.1rem,3.4vw,1.35rem);font-weight:500;
+    list-style:none;display:flex;justify-content:space-between;gap:16px;
+  }
+  .faq-sec summary::-webkit-details-marker{display:none}
+  .faq-sec summary::after{content:"+";font-weight:300;font-size:1.4rem;line-height:1}
+  .faq-sec details[open ] summary::after{content:"–"}
+  .faq-sec details p{color:var(--muted);margin-top:12px;max-width:640px}
+  .faq-sec details p strong{color:var(--ink)}
+
+  /* ---------- formulario ---------- */
+  .form-wrap{padding:4vh 22px 14vh;max-width:920px;margin:0 auto}
+  form{
+    background:transparent;border-radius:0;
+    padding:clamp(10px,3vw,26px) 0;
+    border-top:1px solid var(--ink);
+  }
+  form h2{
+    font-family:'Oswald','Arial Narrow',sans-serif;
+    font-weight:600;text-transform:uppercase;
+    font-size:clamp(2.6rem,8.5vw,4rem);line-height:1;letter-spacing:.01em;
+  }
+  form .form-sub{color:var(--muted);margin:14px 0 30px}
+  form label{display:block;font-weight:600;font-size:15px;margin:20px 0 8px}
+  form label .req{color:#c0392b}
+  form label .opt{color:var(--muted);font-weight:400}
+  form label .hint{display:block;font-weight:400;color:var(--muted);font-size:14px;margin-top:4px}
+  form input[type=text],form input[type=tel],form input[type=email],form textarea{
+    width:100%;border:0;border-bottom:1px solid var(--line);
+    background:transparent;padding:10px 2px;font:inherit;font-size:16px;color:var(--ink);
+    border-radius:0;
+  }
+  form input:focus,form textarea:focus{outline:none;border-bottom-color:var(--ink)}
+  form textarea{min-height:74px;resize:vertical}
+  form .check-fotos{display:flex;gap:12px;align-items:flex-start;font-weight:500;cursor:pointer}
+  form .check-fotos input{margin-top:4px;width:18px;height:18px;accent-color:#111114;flex:0 0 auto}
+  form .check-fotos .hint{font-weight:400}
+  form button[type=submit]{
+    width:100%;margin-top:30px;
+    background:var(--ink);color:#fff;border:0;border-radius:999px;
+    padding:18px 26px;font:inherit;font-size:15px;font-weight:500;
+    letter-spacing:.06em;text-transform:uppercase;cursor:pointer;
+  }
+  #confirmacion{
+    display:none;margin-top:20px;text-align:center;color:var(--muted);
+  }
+
+  footer{
+    padding:0 22px 60px;max-width:920px;margin:0 auto;
+    color:var(--muted);font-size:14.5px;line-height:1.7;text-align:center;
+  }
+  footer strong{color:var(--ink)}
+
+  /* ---------- reveal ---------- */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  @media (min-width:760px){
+    .hero{padding-top:7vh}
+    .obj{max-width:680px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">NEXO <span>Digital</span></div>
+  <a class="head-pill" href="#pedido">Pedir demo →</a>
+</header>
+
+<div class="wrap">
+  <!-- HERO -->
+  <div class="hero">
+    <div class="kicker reveal">Página web todo incluido</div>
+    <h1 class="giant reveal">Tu negocio<br>en Google</h1>
+    <div class="obj obj-hero reveal">
+      <div class="obj-px"><div class="obj-tilt">
+      <div class="obj-float"><video src="img/tienda-loop.mp4" poster="img/tienda.webp" autoplay muted loop playsinline width="1600" height="1600"></video></div>
+      </div></div>
+    </div>
+    <p class="sub reveal">Tu propia página con dominio, diseño, WhatsApp y correos. La ves gratis antes de pagar.</p>
+    <div class="price reveal">
+      <span class="was">de $2,995</span>
+      <span class="now">$995</span>
+      <span class="per">MXN al año · todo incluido</span>
+    </div>
+    <div class="cta-row reveal"><a class="pill" href="#pedido">Quiero mi demo gratis <span class="arrow">→</span></a></div>
+  </div>
+</div>
+
+<p class="trust reveal">Ya en vivo: <strong>catálogo Conecta</strong> · <strong>página del Santa</strong> · <strong>galería de peces</strong> — no son plantillas ni promesas.</p>
+
+<!-- 01 DOMINIO -->
+<section class="benefit">
+  <span class="num reveal">01</span>
+  <h2 class="giant reveal">Dominio</h2>
+  <div class="obj obj-dominio reveal">
+    <div class="obj-px"><div class="obj-tilt">
+    <div class="obj-float"><video src="img/globo-loop.mp4" poster="img/globo.webp" autoplay muted loop playsinline width="1600" height="1600"></video></div>
+    </div></div>
+  </div>
+  <p class="reveal">Tu propio dominio <strong>.com por 1 año, a tu nombre</strong>, registrado en Cloudflare: el mismo precio al renovar, sin sorpresas. Con hosting y certificado de seguridad (HTTPS) incluidos. Tu página abre con candado y carga rápido en celular y computadora.</p>
+  <span class="tag reveal">Dominio + hosting incluidos</span>
+  <div class="cta-row reveal"><a class="pill" href="#pedido">Pedir demo <span class="arrow">→</span></a></div>
+</section>
+
+<!-- 02 DISEÑO -->
+<section class="benefit">
+  <span class="num reveal">02</span>
+  <h2 class="giant reveal">Diseño</h2>
+  <div class="obj obj-diseno reveal">
+    <div class="obj-px"><div class="obj-tilt">
+    <div class="obj-float"><video src="img/lapiz-loop.mp4" poster="img/lapiz.webp" autoplay muted loop playsinline width="1600" height="1600"></video></div>
+    </div></div>
+  </div>
+  <p class="reveal">Se ve bien <strong>en celular primero</strong>, y también en computadora. Secciones: inicio, servicios, fotos, contacto y mapa. 1 ronda de cambios incluida.</p>
+  <span class="tag reveal">Diseño adaptable PC + celular</span>
+  <div class="cta-row reveal"><a class="pill" href="#pedido">Pedir demo <span class="arrow">→</span></a></div>
+</section>
+
+<!-- 03 WHATSAPP -->
+<section class="benefit">
+  <span class="num reveal">03</span>
+  <h2 class="giant reveal">WhatsApp</h2>
+  <div class="obj obj-whatsapp reveal">
+    <div class="obj-px"><div class="obj-tilt">
+    <img src="img/chat.webp" alt="Celular de cristal con burbuja de chat verde flotando sobre una plataforma blanca" width="1600" height="1600" loading="lazy">
+    </div></div>
+  </div>
+  <p class="reveal">El cliente te escribe con <strong>1 clic</strong>, sin formularios eternos ni llamadas perdidas. El botón está en toda la página.</p>
+  <span class="tag reveal">1 clic = 1 cliente escribiéndote</span>
+  <div class="cta-row reveal"><a class="pill" href="#pedido">Pedir demo <span class="arrow">→</span></a></div>
+</section>
+
+<!-- 04 CORREOS -->
+<section class="benefit">
+  <span class="num reveal">04</span>
+  <h2 class="giant reveal">Correos</h2>
+  <div class="obj obj-correos reveal">
+    <div class="obj-px"><div class="obj-tilt">
+    <img src="img/arroba.webp" alt="Sobre de cristal con símbolo arroba dorado flotando sobre una plataforma blanca" width="1600" height="1600" loading="lazy">
+    </div></div>
+  </div>
+  <p class="reveal"><strong>5 correos con tu nombre</strong>, como ventas@tudominio.com, no @gmail: eso da seriedad. Se usan en la app de Zoho, sin costo.</p>
+  <span class="tag reveal">5 correos corporativos</span>
+  <div class="cta-row reveal"><a class="pill" href="#pedido">Pedir demo <span class="arrow">→</span></a></div>
+</section>
+
+<p class="note reveal"><strong>Sobre los correos:</strong> se crean con el plan gratuito de Zoho (5 usuarios, 5 GB cada uno). Al registrar tu dominio verificamos que el plan gratis aplique en tu caso; si no aplica, te avisamos <strong>antes de cobrar</strong> y eliges: Mail Lite por $1,080 MXN/año aparte, o reenvío gratis a tu Gmail.</p>
+
+<!-- 05 DEMO — bloque negro -->
+<div class="black">
+  <span class="num reveal" style="display:block;text-align:center;font-size:13px;font-weight:500;letter-spacing:.22em;color:#b9b9c4;margin-bottom:16px">05</span>
+  <h2 class="giant reveal">Demo<br>gratis</h2>
+  <p class="reveal">Ves tu página con tus datos reales <strong>antes de pagar</strong>. Si no te gusta, no pagas nada. Si te gusta, pagas $995 al año y la publicamos con tu dominio <strong>en 48 horas</strong>.</p>
+  <div class="cta-row reveal"><a class="pill light" href="#pedido">Pedir mi demo gratis <span class="arrow">→</span></a></div>
+</div>
+
+<!-- MANIFIESTO -->
+<div class="manifiesto">
+  <h2 class="giant reveal">Tu negocio<br>merece que<br>lo encuentren</h2>
+  <p class="reveal">La mayoría de tus clientes te busca en Google desde el celular. Si no tienes página, encuentran a tu competencia.</p>
+</div>
+
+<!-- SERVICIOS -->
+<div class="plain">
+  <span class="pill-tag reveal">Lo que hacemos</span>
+  <ul class="reveal">
+    <li>Páginas web para negocios <small>Tu negocio en Google, con tu nombre y tus datos.</small></li>
+    <li>Catálogos con pedidos por WhatsApp <small>Hasta 50 productos con fotos y precios; el cliente arma su pedido y te lo manda ya escrito.</small></li>
+    <li>Diseño adaptable a celular y computadora <small>Se ve bien donde te busquen tus clientes.</small></li>
+    <li>Dominio, hosting y correos <small>Todo incluido por un año, sin mensualidades de agencia.</small></li>
+    <li>Demo gratis antes de pagar <small>La ves con tus datos reales y luego decides.</small></li>
+  </ul>
+</div>
+
+<!-- PORTAFOLIO -->
+<div class="folio">
+  <h2 class="reveal">Páginas reales,<br>en vivo</h2>
+  <p class="sub reveal">No son plantillas ni promesas: estas páginas ya existen. Tócalas y compruébalo.</p>
+
+  <div class="work reveal">
+    <h3>Catálogo Conecta — inmobiliaria</h3>
+    <p>34 propiedades en vivo con fotos reales, precios y botón de WhatsApp por propiedad.</p>
+    <div class="tags"><span>Casas</span><span>Renta</span><span>Venta</span><span>WhatsApp</span></div>
+    <div class="go"><a href="https://allan-nexo.github.io/catalogo-conecta/" target="_blank" rel="noopener">Ver el catálogo <span>→</span></a></div>
+  </div>
+
+  <div class="work reveal">
+    <h3>Página del Santa — venta en línea</h3>
+    <p>Video del producto, precio $99, pago con Mercado Pago y formulario que manda el pedido por WhatsApp. Una página que vende, no solo que se ve bonita.</p>
+    <div class="tags"><span>Video</span><span>Pago en línea</span><span>Entrega hoy</span></div>
+    <div class="go"><a href="https://allan-nexo.github.io/santa-personalizado/" target="_blank" rel="noopener">Ver la página <span>→</span></a></div>
+  </div>
+
+  <div class="work reveal">
+    <h3>Galería de peces — catálogo con pedidos</h3>
+    <p>21 paquetes con foto, cantidad y precio; el cliente arma su pedido en la página y lo manda por WhatsApp.</p>
+    <div class="tags"><span>Arma tu pedido</span><span>Total automático</span><span>WhatsApp</span></div>
+    <div class="go"><a href="#pedido">Pídeme la demo por WhatsApp <span>→</span></a></div>
+  </div>
+</div>
+
+<!-- UPSELL CATÁLOGO -->
+<div class="upsell">
+  <h2 class="reveal">¿Vendes muchos productos?</h2>
+  <div class="big reveal"><small>$</small>1,495</div>
+  <p class="reveal"><strong>MXN / año · entrega en 72 h.</strong> Todo lo del paquete Negocio, más tu lista de productos con fotos y precios (hasta 50), armador de pedido que llega a tu WhatsApp ya escrito, y página instalable como app en el celular del cliente.</p>
+  <div class="cta-row reveal"><a class="pill" href="#pedido">Quiero el catálogo <span class="arrow">→</span></a></div>
+</div>
+
+<!-- CÓMO FUNCIONA -->
+<div class="steps">
+  <h2 class="reveal">Cómo funciona</h2>
+  <ol class="reveal">
+    <li><span><strong>Llena el formulario</strong> con los datos de tu negocio. Tarda 1 minuto.</span></li>
+    <li><span><strong>Te preparamos tu demo gratis</strong> con tus datos reales y te la mandamos por WhatsApp.</span></li>
+    <li><span><strong>Si te gusta, pagas $995 al año</strong> y publicamos tu página con tu dominio en 48 h. Si no te gusta, no pagas nada.</span></li>
+  </ol>
+</div>
+
+<!-- FAQ -->
+<div class="faq-sec">
+  <h2 class="reveal">Preguntas frecuentes</h2>
+  <div class="reveal">
+    <details>
+      <summary>¿Mi página va a salir primera en Google?</summary>
+      <p><strong>No, y nadie te puede prometer eso.</strong> Tu página queda lista para que Google la encuentre (título, descripción y mapa incluidos). El primer lugar depende de Google y de tu competencia: no se vende ni se promete.</p>
+    </details>
+    <details>
+      <summary>¿Y si no tengo fotos de mi negocio?</summary>
+      <p>Se te dice <strong>antes de cobrar</strong>. La demo se hace con lo que tengas; si no tienes fotos, te decimos cómo resolverlo antes de arrancar, no después de pagado.</p>
+    </details>
+    <details>
+      <summary>¿Qué pasa al año, cuando se renueva?</summary>
+      <p>Se renueva <strong>al mismo precio ($995)</strong> e incluye renovación del dominio, hosting, los 5 correos y 1 ronda de cambios menores (precios, fotos, horarios). Se cobra 30 días antes de que venza el dominio. Si no renuevas, la página se cae cuando vence el dominio.</p>
+    </details>
+  </div>
+</div>
+
+<!-- FORMULARIO -->
+<div class="form-wrap">
+  <form id="pedido" action="#" method="get">
+    <h2>Pide tu demo gratis</h2>
+    <p class="form-sub">Llena los datos y tu solicitud se abrirá en WhatsApp lista para enviar.</p>
+
+    <label for="negocio">Nombre de tu negocio <span class="req">*</span></label>
+    <input type="text" id="negocio" name="negocio" required placeholder="Ejemplo: Taller Mecánico López">
+
+    <label for="vende">¿Qué vendes o qué servicio das? <span class="req">*</span>
+      <span class="hint">Ejemplo: reparación de frenos y afinaciones; o: pasteles por encargo.</span>
+    </label>
+    <textarea id="vende" name="vende" required placeholder="Cuéntanos en una línea qué hace tu negocio"></textarea>
+
+    <label for="ciudad">Ciudad <span class="req">*</span></label>
+    <input type="text" id="ciudad" name="ciudad" required placeholder="Ejemplo: Metepec">
+
+    <label for="whatsapp">Tu WhatsApp <span class="req">*</span></label>
+    <input type="tel" id="whatsapp" name="whatsapp" required placeholder="10 dígitos, ejemplo: 722 123 4567" autocomplete="tel">
+
+    <label for="correo">Tu correo <span class="opt">(opcional)</span></label>
+    <input type="email" id="correo" name="correo" placeholder="tu@correo.com" autocomplete="email">
+
+    <label class="check-fotos">
+      <input type="checkbox" id="fotos" name="fotos">
+      <span>Tengo fotos de mi negocio / productos
+        <span class="hint">Si no tienes fotos, te decimos antes de arrancar cómo resolverlo. Después de enviar tu solicitud por WhatsApp, adjunta ahí mismo las fotos que tengas.</span>
+      </span>
+    </label>
+
+    <button type="submit">Pedir mi demo gratis</button>
+
+    <p id="confirmacion">Tu solicitud se abrió en WhatsApp. Cuando la envíes, te preparamos tu demo gratis y te la mandamos por ahí mismo.</p>
+  </form>
+</div>
+
+<footer>
+  <p><strong>NEXO Digital</strong> — páginas web todo incluido para negocios. $995 MXN al año. Sin promesas de primer lugar en Google ni de ventas: se entrega la página, publicada con tu dominio, en el tiempo dicho, con tus datos reales.</p>
+  <p>WhatsApp: 729 702 3102</p>
+</footer>
+
+<script>
+(function () {
+  /* Reveal on scroll */
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+
+  /* Movimiento: parallax por scroll + tilt por puntero */
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var objs = Array.prototype.slice.call(document.querySelectorAll('.obj'));
+  if (!reduceMotion && objs.length) {
+    var ticking = false;
+    function applyParallax() {
+      var vh = window.innerHeight;
+      objs.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.bottom < -200 || r.top > vh + 200) return; /* fuera de vista: no tocar */
+        var center = r.top + r.height / 2;
+        var p = (center - vh / 2) / vh; /* aprox -0.5..0.5 */
+        var px = el.querySelector('.obj-px');
+        if (px) px.style.transform = 'translate3d(0,' + (p * -120).toFixed(1) + 'px,0) rotate(' + (p * 8).toFixed(2) + 'deg)';
+      });
+      ticking = false;
+    }
+    function onScroll() {
+      if (!ticking) { ticking = true; requestAnimationFrame(applyParallax); }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    applyParallax();
+
+    /* tilt: el objeto se inclina hacia el dedo/mouse */
+    objs.forEach(function (el) {
+      var tilt = el.querySelector('.obj-tilt');
+      if (!tilt) return;
+      el.addEventListener('pointermove', function (ev) {
+        var r = el.getBoundingClientRect();
+        var x = (ev.clientX - r.left) / r.width - 0.5;
+        var y = (ev.clientY - r.top) / r.height - 0.5;
+        tilt.style.transform = 'perspective(900px) rotateX(' + (-y * 20).toFixed(2) + 'deg) rotateY(' + (x * 24).toFixed(2) + 'deg)';
+      });
+      el.addEventListener('pointerleave', function () { tilt.style.transform = ''; });
+    });
+  }
+
+  /* Form -> WhatsApp */
+  var form = document.getElementById('pedido');
+  var confirmacion = document.getElementById('confirmacion');
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var negocio = document.getElementById('negocio').value.trim();
+    var vende = document.getElementById('vende').value.trim();
+    var ciudad = document.getElementById('ciudad').value.trim();
+    var whatsapp = document.getElementById('whatsapp').value.trim();
+    var correo = document.getElementById('correo').value.trim();
+    var fotos = document.getElementById('fotos').checked;
+    var lines = [
+      'Hola, quiero mi demo gratis de página web ($995 MXN al año, todo incluido).',
+      '',
+      'Negocio: ' + negocio,
+      'Qué vende / servicio: ' + vende,
+      'Ciudad: ' + ciudad,
+      'Tengo fotos: ' + (fotos ? 'Sí, te las mando por WhatsApp' : 'No'),
+      '',
+      'Mi WhatsApp: ' + whatsapp,
+      'Mi correo: ' + (correo || 'No proporcionado')
+    ];
+    var text = lines.map(function (line) { return encodeURIComponent(line); }).join('%0A');
+    window.open('https://wa.me/527297023102?text=' + text, '_blank');
+    confirmacion.style.display = 'block';
+    if (window.fbq) { fbq('track', 'Lead', {value: 995, currency: 'MXN'}); }
+    confirmacion.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+})();
+</script>
+</body>
+</html>
