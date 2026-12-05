@@ -53,7 +53,7 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
   /* ---------- header mínimo, estilo Noomo ---------- */
   header{
     display:flex;align-items:center;justify-content:space-between;
-    padding:20px 22px;max-width:1200px;margin:0 auto;
+    padding:14px 22px;max-width:1200px;margin:0 auto;
   }
   .brand{font-weight:600;font-size:17px;letter-spacing:.14em;text-transform:uppercase}
   .brand span{font-weight:300}
@@ -138,9 +138,9 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
   /* ritmos propios por objeto — MOVIMIENTO OBVIO (amplitud 20-30 px, rotación ±4-6°, ciclo 4-6 s).
      Lección de Allan: lo suave se percibe como "no se mueve". El diseño es el más fuerte. */
   .obj-dominio img{--fd:5s;--fdel:-2s;--famp:24px;--frot:5deg}
-  .obj-diseno img{--fd:4.5s;--fdel:-1s;--famp:30px;--frot:6deg}
+  .obj-diseno img{--fd:4.5s;--fdel:-1s;--famp:22px;--frot:5deg}
   .obj-dominio .obj-float{--fd:5s;--fdel:-2s;--famp:24px;--frot:5deg}
-  .obj-diseno .obj-float{--fd:4.5s;--fdel:-1s;--famp:30px;--frot:6deg}
+  .obj-diseno .obj-float{--fd:4.5s;--fdel:-1s;--famp:22px;--frot:5deg}
   .obj-whatsapp img{--fd:5.5s;--fdel:-3s;--famp:26px;--frot:5deg}
   .obj-correos img{--fd:6s;--fdel:-2s;--famp:22px;--frot:4deg}
   @media (prefers-reduced-motion: reduce){
@@ -164,8 +164,8 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
   .cta-row{text-align:center;margin-top:30px}
 
   /* ---------- hero ---------- */
-  .hero{padding:9vh 0 12vh;text-align:center}
-  .hero .price{margin-top:34px;text-align:center}
+  .hero{padding:4vh 0 5vh;text-align:center}
+  .hero .price{margin-top:20px;text-align:center}
   .price .was{
     display:block;color:var(--muted);font-size:17px;
     text-decoration:line-through;text-decoration-thickness:1px;
@@ -175,14 +175,23 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
     font-size:clamp(3.6rem,12vw,6rem);line-height:1;letter-spacing:.01em;
   }
   .price .per{display:block;color:var(--muted);font-size:15px;margin-top:6px;letter-spacing:.06em;text-transform:uppercase}
+  /* hero compacto: precio + CTA dentro del primer pantallazo (escritorio y móvil).
+     h1 en una línea en escritorio (sin <br>), video más chico, márgenes apretados. */
+  .hero h1{font-size:clamp(2.9rem,9vw,5.2rem)}
+  .hero .obj{max-width:240px}
+  .hero .sub{margin-top:16px}
+  .hero .price .now{font-size:clamp(3rem,8vw,4.2rem)}
+  .hero .cta-row{margin-top:20px}
   .trust{
     text-align:center;color:var(--muted);font-size:14.5px;
-    padding:0 22px 10vh;
+    padding:0 22px 5vh;
   }
   .trust strong{color:var(--ink);font-weight:600}
 
   /* ---------- secciones de beneficio: una idea por pantalla ---------- */
-  section.benefit{padding:13vh 22px;text-align:center}
+  section.benefit{padding:7vh 22px;text-align:center}
+  /* aire para que flotación + parallax del video nunca alcancen el título */
+  section.benefit .obj{margin-top:76px}
   section.benefit .num{
     display:block;text-align:center;font-size:13px;font-weight:500;
     letter-spacing:.22em;color:var(--muted);margin-bottom:16px;
@@ -195,7 +204,7 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
     color:var(--muted);
   }
   .note{
-    max-width:640px;margin:0 auto;padding:0 22px 12vh;
+    max-width:640px;margin:0 auto;padding:0 22px 7vh;
     font-size:14.5px;line-height:1.65;color:var(--muted);text-align:center;
   }
   .note strong{color:var(--ink)}
@@ -203,7 +212,7 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
   /* ---------- bloque negro (DEMO) ---------- */
   .black{
     background:#0b0b0d;color:#fff;
-    padding:14vh 22px;text-align:center;
+    padding:9vh 22px;text-align:center;
   }
   .black .giant{color:#fff}
   .black p{max-width:540px;margin:26px auto 0;color:#b9b9c4;font-size:clamp(1rem,2.6vw,1.18rem);line-height:1.6}
@@ -211,12 +220,12 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
   .black .cta-row{margin-top:32px}
 
   /* ---------- manifiesto ---------- */
-  .manifiesto{padding:15vh 22px;text-align:center}
+  .manifiesto{padding:9vh 22px;text-align:center}
   .manifiesto .giant{font-size:clamp(3.2rem,12vw,6.8rem)}
   .manifiesto p{max-width:560px;margin:28px auto 0;color:var(--muted);font-size:clamp(1rem,2.6vw,1.18rem);line-height:1.6}
 
   /* ---------- listas planas (servicios / clientes) ---------- */
-  .plain{padding:6vh 22px 10vh;max-width:920px;margin:0 auto}
+  .plain{padding:5vh 22px 7vh;max-width:920px;margin:0 auto}
   .plain .pill-tag{
     display:inline-block;padding:0;
     font-size:13px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;
@@ -230,7 +239,7 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
   .plain ul li small{display:block;font-size:15px;color:var(--muted);font-weight:400;margin-top:4px}
 
   /* ---------- portafolio ---------- */
-  .folio{padding:8vh 22px 12vh;max-width:920px;margin:0 auto}
+  .folio{padding:6vh 22px 8vh;max-width:920px;margin:0 auto}
   .folio h2{
     font-family:'Oswald','Arial Narrow',sans-serif;
     font-weight:600;text-transform:uppercase;text-align:center;
@@ -260,7 +269,7 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
   }
 
   /* ---------- upsell ---------- */
-  .upsell{padding:10vh 22px;text-align:center;max-width:920px;margin:0 auto}
+  .upsell{padding:7vh 22px;text-align:center;max-width:920px;margin:0 auto}
   .upsell h2{
     font-family:'Oswald','Arial Narrow',sans-serif;
     font-weight:600;text-transform:uppercase;
@@ -275,7 +284,7 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
   .upsell p strong{color:var(--ink)}
 
   /* ---------- pasos ---------- */
-  .steps{padding:8vh 22px 12vh;max-width:920px;margin:0 auto}
+  .steps{padding:6vh 22px 8vh;max-width:920px;margin:0 auto}
   .steps h2{
     font-family:'Oswald','Arial Narrow',sans-serif;
     font-weight:600;text-transform:uppercase;text-align:center;
@@ -295,7 +304,7 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
   }
 
   /* ---------- FAQ ---------- */
-  .faq-sec{padding:4vh 22px 12vh;max-width:920px;margin:0 auto}
+  .faq-sec{padding:4vh 22px 8vh;max-width:920px;margin:0 auto}
   .faq-sec h2{
     font-family:'Oswald','Arial Narrow',sans-serif;
     font-weight:600;text-transform:uppercase;text-align:center;
@@ -314,7 +323,7 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
   .faq-sec details p strong{color:var(--ink)}
 
   /* ---------- formulario ---------- */
-  .form-wrap{padding:4vh 22px 14vh;max-width:920px;margin:0 auto}
+  .form-wrap{padding:4vh 22px 9vh;max-width:920px;margin:0 auto}
   form{
     background:transparent;border-radius:0;
     padding:clamp(10px,3vw,26px) 0;
@@ -361,7 +370,8 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
   .reveal.in{opacity:1;transform:none}
 
   @media (min-width:760px){
-    .hero{padding-top:7vh}
+    .hero{padding:3vh 0 4vh}
+    .hero .obj{max-width:420px}
     .obj{max-width:680px}
   }
 </style>
@@ -377,7 +387,7 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
   <!-- HERO -->
   <div class="hero">
     <div class="kicker reveal">Página web todo incluido</div>
-    <h1 class="giant reveal">Tu negocio<br>en Google</h1>
+    <h1 class="giant reveal">Tu negocio en Google</h1>
     <div class="obj obj-hero reveal">
       <div class="obj-px"><div class="obj-tilt">
       <div class="obj-float"><video src="img/tienda-loop.mp4" poster="img/tienda.webp" autoplay muted loop playsinline width="1600" height="1600"></video></div>
@@ -605,7 +615,9 @@ src="https://www.facebook.com/tr?id=1584880390328304&ev=PageView&noscript=1"
         var center = r.top + r.height / 2;
         var p = (center - vh / 2) / vh; /* aprox -0.5..0.5 */
         var px = el.querySelector('.obj-px');
-        if (px) px.style.transform = 'translate3d(0,' + (p * -120).toFixed(1) + 'px,0) rotate(' + (p * 8).toFixed(2) + 'deg)';
+        /* parallax reducido (antes ±120px/±4°): con la flotación el video subía
+           hasta tapar el título de la sección; ±24px/±2° sigue viéndose obvio */
+        if (px) px.style.transform = 'translate3d(0,' + (p * -48).toFixed(1) + 'px,0) rotate(' + (p * 4).toFixed(2) + 'deg)';
       });
       ticking = false;
     }
