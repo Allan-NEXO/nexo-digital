@@ -177,6 +177,33 @@ header{display:flex; align-items:center; justify-content:space-between; gap:10px
 .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
 footer{margin-top:22px; text-align:center; font-size:11.5px; color:#6fa8c9; letter-spacing:.08em}
 @media (max-width:380px){ .grid{grid-template-columns:1fr 1fr} .card img{height:88px} .stage{height:340px} }
+
+/* ---------- v3: presencia, perfil, dining, nombre ---------- */
+.controls2{display:flex; gap:10px; margin-top:10px; align-items:center}
+.simbtn{flex:1; background:rgba(224,165,38,.16); color:#ffd97a; border:1px solid rgba(224,165,38,.55);
+  border-radius:14px; padding:12px; font-size:14.5px; font-weight:800; cursor:pointer}
+.simbtn:active{transform:scale(.98)}
+.camstat{flex:1.25; font-size:12px; color:#9fd4ef; text-align:right; line-height:1.4}
+.profbar{margin-top:10px; align-items:center; justify-content:space-between; gap:10px;
+  background:rgba(224,165,38,.12); border:1px solid rgba(224,165,38,.45); border-radius:12px;
+  padding:9px 12px; font-size:13.5px; color:#ffe1a1}
+.profdel{background:transparent; border:1px solid rgba(224,165,38,.5); color:#ffd97a; border-radius:99px;
+  padding:6px 11px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap}
+.dinerow{margin:2px 0 14px}
+.dinerow>span{font-size:13.5px; color:#9fd4ef; display:block; margin-bottom:8px}
+.dinetog{display:flex; gap:8px}
+.dinetog button{flex:1; background:rgba(79,216,255,.1); color:var(--cy3); border:1px solid var(--line);
+  border-radius:11px; padding:10px; font-size:14px; font-weight:700; cursor:pointer}
+.dinetog button.on{background:var(--cy2); color:#02182e}
+.oline .nm small.mods{color:var(--gold); font-size:12.5px; font-weight:700}
+.ticket .tmods{font-size:12px; color:#333; padding:0 0 4px 14px; font-weight:700}
+.ticket .tmeta{text-align:center; font-size:13px; font-weight:800; letter-spacing:.05em; margin:2px 0}
+.namebox{margin-top:14px; background:rgba(8,38,66,.92); border:1px solid var(--gold); border-radius:14px; padding:13px}
+.namebox p{margin:0 0 10px; font-size:14.5px; color:#ffe1a1; line-height:1.45}
+.namerow{display:flex; gap:8px}
+.namerow input{flex:1; min-width:0; background:#fff; border:0; border-radius:10px; padding:11px 12px; font-size:15px; color:#111}
+.namerow button{background:var(--gold); color:#231600; border:0; font-weight:800; padding:0 14px; border-radius:10px; cursor:pointer; font-size:14px}
+.namerow button.ghost2{background:transparent; color:var(--cy3); border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -218,6 +245,16 @@ footer{margin-top:22px; text-align:center; font-size:11.5px; color:#6fa8c9; lett
     <button class="micbtn" id="micBtn" onclick="toggleListen()">🎤 <span id="micLabel">Ordenar por voz</span></button>
     <button class="greetbtn" id="greetBtn" onclick="greet(true)">↻ <span id="greetLabel">Saludo</span></button>
   </div>
+  <div class="controls2">
+    <button class="simbtn" id="simBtn" onclick="simulateCustomer()">👋 <span id="simLabel">Simular cliente</span></button>
+    <span class="camstat" id="camStat">📷 Buscando cámara…</span>
+  </div>
+  <div class="profbar" id="profBar" style="display:none">
+    <span id="profTxt"></span>
+    <button class="profdel" onclick="deleteProfile()">🗑 <span id="profDelTxt">Borrar memoria</span></button>
+  </div>
+  <video id="camVideo" playsinline muted style="display:none"></video>
+  <canvas id="camCanvas" width="64" height="48" style="display:none"></canvas>
 
   <!-- MENU -->
   <nav class="tabs" id="tabs"></nav>
@@ -240,6 +277,12 @@ footer{margin-top:22px; text-align:center; font-size:11.5px; color:#6fa8c9; lett
   <div class="sheet">
     <button class="xbtn" onclick="closeOrder()">✕</button>
     <h3 id="orderTitle">Tu orden</h3>
+    <div class="dinerow"><span id="dineLabel">¿Para llevar o para comer aquí?</span>
+      <div class="dinetog">
+        <button id="dineHere" onclick="setDining('aqui',true)"><span id="dineHereTxt">🍽 Comer aquí</span></button>
+        <button id="dineGo" onclick="setDining('llevar',true)"><span id="dineGoTxt">🥡 Para llevar</span></button>
+      </div>
+    </div>
     <div id="oList"></div>
     <div class="totalrow"><span>Total</span><span id="oTotal">$0.00</span></div>
     <button class="bigbtn" id="sendBtn" onclick="sendOrder()">Enviar orden a cocina</button>
@@ -251,6 +294,14 @@ footer{margin-top:22px; text-align:center; font-size:11.5px; color:#6fa8c9; lett
 <div class="overlay" id="ticketOv">
   <div class="sheet" style="background:transparent;border:0">
     <div class="ticket" id="ticketBox"></div>
+    <div class="namebox" id="nameBox" style="display:none">
+      <p id="nameAsk"></p>
+      <div class="namerow">
+        <input id="nameInput" type="text" autocomplete="off" placeholder="Tu nombre">
+        <button id="nameSave" onclick="saveNameFromInput()">Guardar</button>
+        <button id="nameSkip" class="ghost2" onclick="skipName()">Ahora no</button>
+      </div>
+    </div>
     <button class="bigbtn" id="newBtn" onclick="resetAll()">Nueva orden · Siguiente cliente</button>
   </div>
 </div>
@@ -280,90 +331,158 @@ const ITEMS=[
 
 const CENTS = {}; ITEMS.forEach(it=>CENTS[it.id]=Math.round(it.price*100));
 const money = c => '$' + (c/100).toFixed(2);
+const norm = s => (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 
 const I18N = {
   es:{ online:'EN LÍNEA', speaking:'HABLANDO', listening:'ESCUCHANDO',
     sub:'Holograma de pedidos · NEXO',
-    greet:'¡Hola! Bienvenido a Taquería La Misión. Soy Luna, tu cajera holográfica. Toca el menú para agregar platillos, o dime tu orden con el micrófono.',
-    greetShort:'¡Hola! Soy Luna. ¿Qué vas a ordenar hoy?',
-    mic:'Ordenar por voz', micStop:'Detener', greetBtn:'Saludo',
+    wait:'Estoy en espera… acércate a la pantalla y te saludo sola, sin tocar nada.',
+    dpCut:20, dayparts:['Buenos días','Buenas tardes','Buenas noches'],
+    greetTime: dp=>`${dp}, bienvenidos a Taquería La Misión. ¿Qué vamos a servirte hoy?`,
+    greetNamed: (dp,n,u)=>`${dp}, ¡${n}! Qué gusto verte de nuevo. ¿Te sirvo lo de siempre: ${u}?`,
+    mic:'Ordenar por voz', micStop:'Detener', greetBtn:'Saludo', simBtn:'Simular cliente',
+    camSearching:'📷 Buscando cámara…', camOn:'📷 Cámara activa: te saludo en cuanto te vea', camOff:'📷 Sin cámara en este equipo · usa «Simular cliente»',
     added:['Listo, agregué {n} a tu orden.','Perfecto, {n} anotado en tu orden.','Va, {n} agregado.'],
+    addedVoice: s=>`Listo, agregué: ${s}. ¿Algo más?`,
     removed:'Quité {n} de tu orden.',
-    listenStart:'Te escucho… di tu orden, por ejemplo: dos tacos al pastor y una horchata.',
-    notUnderstood:'No alcancé a entender la orden. Puedes repetirla o tocar el menú.',
-    heardNone:'Escuché: "{t}". No reconocí ningún platillo; intenta de nuevo o toca el menú.',
+    removedVoice: n=>`Listo, quité ${n}. ¿Algo más?`,
+    listenStart:'Manos libres activo: habla cuando quieras. Di «eso es todo» al terminar.',
+    notUnderstood:'Perdón, no te entendí bien. Puedes repetirlo o tocar las tarjetas del menú, como prefieras.',
+    heardNone:'Escuché: «{t}». No reconocí ningún platillo; intenta de nuevo o toca el menú.',
     noVoice:'Este navegador no soporta reconocimiento de voz. Ordena tocando el menú, funciona igual.',
     empty:'Tu orden está vacía. Agrega algo del menú primero.',
-    sent:'¡Orden enviada a cocina! Tu número es {num}. El total es {tot}. Gracias por tu orden.',
-    sentShort:'Orden {num} enviada a cocina.',
+    doneEmpty:'Todavía no tienes nada en tu orden. ¿Qué te sirvo?',
+    summary:(s,tot)=>`Tu orden es: ${s}. Total: ${tot}. ¿Envío tu orden a cocina?`,
+    confirmNo:'Claro, sigamos. ¿Qué más te agrego?',
+    sent:'¡Orden enviada a cocina! Tu número es {num}. El total es {tot}.',
+    askName:'¿Me dices tu nombre para guardarte tu orden de siempre? La próxima vez te saludo por tu nombre y te la ofrezco al instante.',
+    nameSaved:n=>`¡Gracias, ${n}! Ya guardé tu orden de siempre. ¡Nos vemos pronto!`,
+    nameSkipOk:'Sin problema. ¡Gracias por tu orden, vuelve pronto!',
+    nameRetry:'No alcancé a escuchar tu nombre. ¿Me lo repites?',
+    usualLoaded:s=>`Perfecto, te preparo lo de siempre: ${s}.`,
+    usualNo:'Claro, empecemos de cero. ¿Qué te sirvo hoy?',
+    dineSet:{llevar:'Anotado: para llevar.', aqui:'Anotado: para comer aquí.'},
+    dineLabel:'¿Para llevar o para comer aquí?', dineHere:'🍽 Comer aquí', dineGo:'🥡 Para llevar',
+    profileKnown:n=>`👤 Cliente frecuente: ${n}`, profDel:'Borrar memoria',
+    profileDeleted:'Listo, borré la memoria del cliente frecuente de este equipo.',
     items:(n)=> n===1 ? '1 artículo' : n+' artículos',
     viewOrder:'Ver orden', yourOrder:'Tu orden', send:'Enviar orden a cocina',
     keep:'Seguir ordenando', newOrder:'Nueva orden · Siguiente cliente',
-    add:'+ Agregar', inOrder:'en tu orden',
+    add:'+ Agregar', inOrder:'en tu orden', each:'c/u',
+    namePh:'Tu nombre', nameSave:'Guardar', nameSkip:'Ahora no',
     secs:{tacos:'Tacos', platos:'Platos fuertes', bebidas:'Bebidas', postres:'Postres'},
     foot:'PROTOTIPO NEXO · CAJERA HOLOGRAMA · LOS PRECIOS SON DE DEMOSTRACIÓN',
-    tHead:'ORDEN PARA COCINA', tThanks:'*** ¡GRACIAS! ***', tOrder:'ORDEN',
-    reset:'Listo para el siguiente cliente. ¡Hola! ¿Qué vas a ordenar?'
+    tHead:'ORDEN PARA COCINA', tThanks:'*** ¡GRACIAS! ***', tGo:'*** PARA LLEVAR ***', tHere:'*** PARA COMER AQUÍ ***', tClient:'CLIENTE: ',
+    reset:'Listo para el siguiente cliente. Acérquense y los saludo.'
   },
   en:{ online:'ONLINE', speaking:'SPEAKING', listening:'LISTENING',
     sub:'Order hologram · NEXO',
-    greet:'Hello! Welcome to Taquería La Misión. I am Luna, your holographic cashier. Tap the menu to add dishes, or tell me your order with the microphone.',
-    greetShort:'Hi! I am Luna. What would you like to order today?',
-    mic:'Order by voice', micStop:'Stop', greetBtn:'Greeting',
+    wait:'Standing by… walk up to the screen and I will greet you on my own, no touching needed.',
+    dpCut:18, dayparts:['Good morning','Good afternoon','Good evening'],
+    greetTime: dp=>`${dp}, welcome to Taquería La Misión. What can I serve you today?`,
+    greetNamed: (dp,n,u)=>`${dp}, ${n}! Great to see you again. Shall I get your usual: ${u}?`,
+    mic:'Order by voice', micStop:'Stop', greetBtn:'Greeting', simBtn:'Simulate customer',
+    camSearching:'📷 Looking for camera…', camOn:'📷 Camera on: I will greet you when I see you', camOff:'📷 No camera on this device · use "Simulate customer"',
     added:['Done, I added {n} to your order.','Perfect, {n} noted on your order.','Got it, {n} added.'],
+    addedVoice: s=>`Got it, I added: ${s}. Anything else?`,
     removed:'I removed {n} from your order.',
-    listenStart:'Listening… say your order, for example: two al pastor tacos and one horchata.',
-    notUnderstood:'I could not understand the order. You can repeat it or tap the menu.',
+    removedVoice: n=>`Done, I removed ${n}. Anything else?`,
+    listenStart:'Hands-free on: just talk whenever you are ready. Say "that\'s all" when you finish.',
+    notUnderstood:'Sorry, I did not quite get that. You can repeat it or tap the menu cards, whichever you prefer.',
     heardNone:'I heard: "{t}". I did not recognize any dish; try again or tap the menu.',
     noVoice:'This browser does not support voice recognition. Order by tapping the menu, it works the same.',
     empty:'Your order is empty. Add something from the menu first.',
-    sent:'Order sent to the kitchen! Your number is {num}. The total is {tot}. Thank you for your order.',
-    sentShort:'Order {num} sent to the kitchen.',
+    doneEmpty:'Your order is still empty. What can I serve you?',
+    summary:(s,tot)=>`Your order is: ${s}. Total: ${tot}. Shall I send your order to the kitchen?`,
+    confirmNo:'Of course, let\'s keep going. What else can I add?',
+    sent:'Order sent to the kitchen! Your number is {num}. The total is {tot}.',
+    askName:'May I have your name so I can save your usual order? Next time I will greet you by name and offer it right away.',
+    nameSaved:n=>`Thank you, ${n}! I saved your usual order. See you soon!`,
+    nameSkipOk:'No problem. Thanks for your order, come back soon!',
+    nameRetry:'I did not catch your name. Could you repeat it?',
+    usualLoaded:s=>`Perfect, I will get your usual ready: ${s}.`,
+    usualNo:'Of course, let\'s start fresh. What can I serve you today?',
+    dineSet:{llevar:'Noted: to go.', aqui:'Noted: for here.'},
+    dineLabel:'To go or for here?', dineHere:'🍽 For here', dineGo:'🥡 To go',
+    profileKnown:n=>`👤 Regular customer: ${n}`, profDel:'Erase memory',
+    profileDeleted:'Done, I erased the regular customer memory from this device.',
     items:(n)=> n===1 ? '1 item' : n+' items',
     viewOrder:'View order', yourOrder:'Your order', send:'Send order to kitchen',
     keep:'Keep ordering', newOrder:'New order · Next customer',
-    add:'+ Add', inOrder:'in your order',
+    add:'+ Add', inOrder:'in your order', each:'ea.',
+    namePh:'Your name', nameSave:'Save', nameSkip:'Not now',
     secs:{tacos:'Tacos', platos:'Main dishes', bebidas:'Drinks', postres:'Desserts'},
     foot:'NEXO PROTOTYPE · HOLOGRAM CASHIER · PRICES ARE FOR DEMONSTRATION',
-    tHead:'KITCHEN ORDER', tThanks:'*** THANK YOU! ***', tOrder:'ORDER',
-    reset:'Ready for the next customer. Hello! What would you like to order?'
+    tHead:'KITCHEN ORDER', tThanks:'*** THANK YOU! ***', tGo:'*** TO GO ***', tHere:'*** FOR HERE ***', tClient:'CUSTOMER: ',
+    reset:'Ready for the next customer. Walk up and I will greet you.'
   }
 };
-const NUMW = {uno:1,una:1,un:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,one:1,two:2,three:3,four:4,five:5,six:6,a:1,an:1};
+
+const NUMW = {un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,
+  one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,a:1,an:1,unos:2,unas:2,some:2};
 const KW = { pastor:['pastor'], asada:['carne asada','asada'], pollo:['pollo'], hongos:['hongos','mushroom'],
   burrito:['burrito'], quesadilla:['quesadilla'], enchiladas:['enchilada'], caldo:['caldo','sopa','soup'],
-  horchata:['horchata','agua fresca'], jarritos:['jarritos','soda'], cafe:['café','cafe','coffee'],
+  horchata:['horchata','agua fresca','agua'], jarritos:['jarritos','refresco','soda'], cafe:['café','cafe','coffee'],
   flan:['flan'], churros:['churro'] };
+const MOD_DEFS = [
+  {k:'sin cebolla', es:'sin cebolla', en:'no onion', pats:['sin cebolla','no onion','without onion']},
+  {k:'sin cilantro', es:'sin cilantro', en:'no cilantro', pats:['sin cilantro','no cilantro','without cilantro']},
+  {k:'sin salsa', es:'sin salsa', en:'no salsa', pats:['sin salsa','no salsa','sin picante','no sauce','sin chile']},
+  {k:'salsa roja', es:'salsa roja', en:'red salsa', pats:['salsa roja','red salsa','red sauce']},
+  {k:'salsa verde', es:'salsa verde', en:'green salsa', pats:['salsa verde','green salsa','green sauce']},
+  {k:'con todo', es:'con todo', en:'with everything', pats:['con todo','with everything','de todo']},
+  {k:'extra queso', es:'extra queso', en:'extra cheese', pats:['extra queso','extra cheese','mas queso','con mas queso']},
+  {k:'bien dorados', es:'bien dorados', en:'extra crispy', pats:['bien doraditos','bien dorados','bien dorado','doraditos','extra crispy','well done','crispy']}
+];
+const modLabel = k => { const d=MOD_DEFS.find(m=>m.k===k); return d ? d[lang] : k; };
 
-let lang='es', order={}, orderSeq=1040, currentOrderNum=null, activeSec='tacos';
+let lang='es', lines=[], dining=null, orderSeq=1040, currentOrderNum=null, activeSec='tacos';
+let convState='idle';           // idle | ordering | confirm | usual | askname | done
+let sessionActive=false;
+let lastSentLines=null, lastDining=null;
+let profile=null;
+try{ profile=JSON.parse(localStorage.getItem('luna_profile_v1')||'null'); }catch(e){ profile=null; }
+
 const $=id=>document.getElementById(id);
 const T=()=>I18N[lang];
+const findItem=id=>ITEMS.find(i=>i.id===id);
 const itemName=it=>it[lang].n;
-const totalCents=()=>Object.entries(order).reduce((s,[id,q])=>s+CENTS[id]*q,0);
-const totalQty=()=>Object.values(order).reduce((s,q)=>s+q,0);
+const totalCents=()=>lines.reduce((s,l)=>s+CENTS[l.id]*l.qty,0);
+const totalQty=()=>lines.reduce((s,l)=>s+l.qty,0);
+const lineKey=l=>l.id+'|'+(l.mods||[]).slice().sort().join(',');
+function linesSummary(src){
+  return src.map(l=>{ const m=l.mods&&l.mods.length ? ' ('+l.mods.map(modLabel).join(', ')+')' : '';
+    return l.qty+' x '+itemName(findItem(l.id))+m; }).join(', ');
+}
 
 /* ---------- avatar voice ---------- */
-let speakTimer=null;
+let speakTimer=null, isSpeaking=false;
 function setState(st){
   const stage=$('stage');
   stage.classList.toggle('speaking', st==='speaking');
   stage.classList.toggle('listening', st==='listening');
   $('capState').textContent = st==='speaking'?T().speaking : st==='listening'?T().listening : T().online;
 }
+function speakDone(){
+  isSpeaking=false;
+  if(!$('stage').classList.contains('listening')) setState(handsFree?'listening':'idle');
+  if(handsFree) ensureRecog();
+}
 function speak(text){
   $('capText').textContent=text;
-  setState('speaking');
-  const dur=Math.min(9000, Math.max(1400, text.length*72));
+  setState('speaking'); isSpeaking=true;
+  if(recog && recogActive){ try{recog.stop();}catch(e){} }
+  const dur=Math.min(11000, Math.max(1500, text.length*74));
   clearTimeout(speakTimer);
-  speakTimer=setTimeout(()=>{ if(!$('stage').classList.contains('listening')) setState('idle'); }, dur);
+  speakTimer=setTimeout(()=>{ if(isSpeaking) speakDone(); }, dur);
   try{
     const u=new SpeechSynthesisUtterance(text);
     u.lang = lang==='es' ? 'es-MX' : 'en-US';
     u.rate=1.02; u.pitch=1.12;
     const vs=speechSynthesis.getVoices().filter(v=>v.lang && v.lang.toLowerCase().startsWith(lang));
     if(vs.length) u.voice=vs[0];
-    u.onend=()=>{ clearTimeout(speakTimer); if(!$('stage').classList.contains('listening')) setState('idle'); };
-    u.onerror=()=>{ /* no TTS engine (e.g. headless): keep the visual speaking state until the fallback timer ends */ };
+    u.onend=()=>{ clearTimeout(speakTimer); speakDone(); };
+    u.onerror=()=>{ /* no TTS engine (e.g. headless): the fallback timer ends the speaking state */ };
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }catch(e){/* headless / no TTS: caption still shows the line */}
 }
@@ -376,9 +495,10 @@ function renderTabs(){
     `<button class="${s===activeSec?'on':''}" onclick="setSec('${s}')">${T().secs[s]}</button>`).join('');
 }
 function setSec(s){ activeSec=s; renderTabs(); renderMenu(); }
+function qtyOf(id){ return lines.filter(l=>l.id===id).reduce((s,l)=>s+l.qty,0); }
 function renderMenu(){
   $('grid').innerHTML=ITEMS.filter(it=>it.sec===activeSec).map(it=>{
-    const q=order[it.id]||0;
+    const q=qtyOf(it.id);
     return `<div class="card">
       <img src="${it.img}" alt="${itemName(it)}">
       <div class="in">
@@ -398,133 +518,416 @@ function renderBar(){
   $('reviewBtn').textContent=T().viewOrder;
   $('reviewBtn').disabled = totalQty()===0;
 }
+function addLine(id, qty, mods){
+  mods=mods||[];
+  const key=id+'|'+mods.slice().sort().join(',');
+  const ex=lines.find(l=>lineKey(l)===key);
+  if(ex) ex.qty+=qty; else lines.push({id, qty, mods:mods.slice()});
+  if(lines.some(l=>l.qty<=0)) lines=lines.filter(l=>l.qty>0);
+}
 function addItem(id,qty,announce){
-  order[id]=(order[id]||0)+qty;
-  if(order[id]<=0) delete order[id];
+  addLine(id,qty,[]);
   renderMenu(); renderBar(); renderOrderList();
   if(announce && qty>0){
-    const it=ITEMS.find(i=>i.id===id);
     const ph=T().added[Math.floor(Math.random()*T().added.length)];
-    speak(ph.replace('{n}', itemName(it)));
+    speak(ph.replace('{n}', itemName(findItem(id))));
   }
 }
-function setQty(id,qty){
-  const it=ITEMS.find(i=>i.id===id);
-  if(qty<=0){ delete order[id]; speak(T().removed.replace('{n}', itemName(it))); }
-  else order[id]=qty;
+function setLineQty(idx,qty){
+  const l=lines[idx]; if(!l) return;
+  if(qty<=0){ lines.splice(idx,1); speak(T().removed.replace('{n}', itemName(findItem(l.id)))); }
+  else l.qty=qty;
   renderMenu(); renderBar(); renderOrderList();
+}
+function removeItemById(id){
+  const before=lines.length;
+  lines=lines.filter(l=>l.id!==id);
+  return lines.length!==before;
 }
 function renderOrderList(){
   const box=$('oList');
-  const entries=Object.entries(order);
-  if(!entries.length){ box.innerHTML=`<div class="empty">${T().empty}</div>`; }
-  else box.innerHTML=entries.map(([id,q])=>{
-    const it=ITEMS.find(i=>i.id===id);
-    return `<div class="oline"><div class="nm">${itemName(it)}<small>${money(CENTS[id])} c/u</small></div>
-      <div class="stepper"><button onclick="setQty('${id}',${q-1})">−</button><b>${q}</b><button onclick="setQty('${id}',${q+1})">+</button></div>
-      <div class="lp">${money(CENTS[id]*q)}</div></div>`;
+  if(!lines.length){ box.innerHTML=`<div class="empty">${T().empty}</div>`; }
+  else box.innerHTML=lines.map((l,idx)=>{
+    const it=findItem(l.id);
+    const mods=l.mods&&l.mods.length?`<small class="mods">🧂 ${l.mods.map(modLabel).join(' · ')}</small>`:'';
+    return `<div class="oline"><div class="nm">${itemName(it)}<small>${money(CENTS[l.id])} ${T().each}</small>${mods}</div>
+      <div class="stepper"><button onclick="setLineQty(${idx},${l.qty-1})">−</button><b>${l.qty}</b><button onclick="setLineQty(${idx},${l.qty+1})">+</button></div>
+      <div class="lp">${money(CENTS[l.id]*l.qty)}</div></div>`;
   }).join('');
   $('oTotal').textContent=money(totalCents());
 }
+function setDining(d,announce){
+  dining=d; renderDining();
+  if(announce) speak(T().dineSet[d]);
+}
+function renderDining(){
+  $('dineHere').classList.toggle('on', dining==='aqui');
+  $('dineGo').classList.toggle('on', dining==='llevar');
+}
 function openOrder(){ renderOrderList(); $('orderOv').classList.add('open'); }
 function closeOrder(){ $('orderOv').classList.remove('open'); }
+
 function sendOrder(){
   if(totalQty()===0){ speak(T().empty); return; }
   currentOrderNum='LM-'+(++orderSeq);
   const tot=money(totalCents());
-  const lines=Object.entries(order).map(([id,q])=>{
-    const it=ITEMS.find(i=>i.id===id);
-    return `<div class="tl"><span>${q} x ${itemName(it)}</span><span>${money(CENTS[id]*q)}</span></div>`;
+  lastSentLines=JSON.parse(JSON.stringify(lines)); lastDining=dining;
+  const tl=lines.map(l=>{
+    const mods=l.mods&&l.mods.length?`<div class="tmods">** ${l.mods.map(modLabel).join(', ')} **</div>`:'';
+    return `<div class="tl"><span>${l.qty} x ${itemName(findItem(l.id))}</span><span>${money(CENTS[l.id]*l.qty)}</span></div>${mods}`;
   }).join('');
   const now=new Date();
   const hh=String(now.getHours()).padStart(2,'0'), mm=String(now.getMinutes()).padStart(2,'0');
+  const meta=[ dining==='llevar'?T().tGo : dining==='aqui'?T().tHere : '',
+               profile?T().tClient+profile.name : '' ].filter(Boolean)
+               .map(x=>`<div class="tmeta">${x}</div>`).join('');
   $('ticketBox').innerHTML=`
     <h4>TAQUERÍA LA MISIÓN</h4>
     <div class="tc">${T().tHead}</div>
     <div class="bignum">#${currentOrderNum}</div>
+    ${meta}
     <div class="tc">${hh}:${mm}</div>
-    <hr>${lines}<hr>
+    <hr>${tl}<hr>
     <div class="tt"><span>TOTAL</span><span>${tot}</span></div>
     <hr><div class="tc">${T().tThanks}</div>`;
   closeOrder();
   $('ticketOv').classList.add('open');
-  speak(T().sent.replace('{num}', currentOrderNum).replace('{tot}', tot));
+  const sentMsg=T().sent.replace('{num}', currentOrderNum).replace('{tot}', tot);
+  if(profile){
+    profile.lines=lastSentLines; profile.dining=lastDining; persistProfile();
+    $('nameBox').style.display='none';
+    convState='done';
+    speak(sentMsg);
+  } else {
+    $('nameBox').style.display='block';
+    $('nameAsk').textContent=T().askName;
+    convState='askname';
+    speak(sentMsg+' '+T().askName);
+  }
 }
 function resetAll(){
-  order={}; currentOrderNum=null;
-  $('ticketOv').classList.remove('open');
-  renderMenu(); renderBar(); renderOrderList();
-  speak(T().reset);
+  lines=[]; dining=null; currentOrderNum=null; convState='idle'; sessionActive=false;
+  $('ticketOv').classList.remove('open'); $('nameBox').style.display='none';
+  renderMenu(); renderBar(); renderOrderList(); renderDining();
+  $('capText').textContent=T().wait; setState('idle');
 }
 
-/* ---------- voice recognition ---------- */
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let recog=null, listening=false;
-function toggleListen(){
-  if(listening){ try{recog.stop();}catch(e){} return; }
-  if(!SR){ toast(T().noVoice); speak(T().noVoice); return; }
-  recog=new SR();
-  recog.lang = lang==='es' ? 'es-MX' : 'en-US';
-  recog.interimResults=true; recog.maxAlternatives=1;
-  recog.onstart=()=>{ listening=true; setState('listening'); $('micBtn').classList.add('live');
-    $('micLabel').textContent=T().micStop; $('statusLine').textContent=T().listenStart; };
-  recog.onresult=e=>{
-    let txt='', fin=false;
-    for(const r of e.results){ txt+=r[0].transcript; if(r.isFinal) fin=true; }
-    $('statusLine').textContent='🎤 '+txt;
-    if(fin) parseVoice(txt);
-  };
-  recog.onend=recog.onerror=()=>{ listening=false; $('micBtn').classList.remove('live');
-    $('micLabel').textContent=T().mic; if(!$('stage').classList.contains('speaking')) setState('idle'); };
-  try{ recog.start(); }catch(e){ toast(T().noVoice); }
+/* ---------- profile (memoria de cliente frecuente, local en el equipo) ---------- */
+function persistProfile(){ try{ localStorage.setItem('luna_profile_v1', JSON.stringify(profile)); }catch(e){} }
+function renderProfileBar(){
+  if(profile && profile.name){
+    $('profBar').style.display='flex';
+    $('profTxt').textContent=T().profileKnown(profile.name);
+    $('profDelTxt').textContent=T().profDel;
+  } else $('profBar').style.display='none';
 }
-function parseVoice(raw){
-  const text=' '+raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')+' ';
+function saveProfile(name){
+  profile={name, lines:lastSentLines||[], dining:lastDining};
+  persistProfile(); renderProfileBar();
+  $('nameBox').style.display='none';
+  convState='done';
+  speak(T().nameSaved(name));
+}
+function saveNameFromInput(){
+  const v=$('nameInput').value.trim();
+  if(v) saveProfile(v.replace(/\s+/g,' '));
+}
+function skipName(){
+  $('nameBox').style.display='none'; convState='done';
+  speak(T().nameSkipOk);
+}
+function deleteProfile(){
+  profile=null;
+  try{ localStorage.removeItem('luna_profile_v1'); }catch(e){}
+  renderProfileBar(); toast(T().profileDeleted);
+}
+
+/* ---------- presencia: cámara frontal ---------- */
+let camOK=false, prevFrame=null, motionStreak=0, lastMotionAt=Date.now();
+async function initCamera(){
+  const stat=$('camStat');
+  try{
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no gUM');
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}, audio:false});
+    const v=$('camVideo'); v.srcObject=stream; await v.play();
+    camOK=true; stat.textContent=T().camOn;
+    setInterval(presenceTick, 350);
+  }catch(e){ camOK=false; stat.textContent=T().camOff; }
+}
+async function presenceTick(){
+  const v=$('camVideo'); if(!v || v.readyState<2) return;
+  let face=false;
+  if('FaceDetector' in window){
+    try{ const faces=await new FaceDetector({fastMode:true}).detect(v); face=faces && faces.length>0; }catch(e){}
+  }
+  let motion=face;
+  if(!motion){
+    try{
+      const cv=$('camCanvas'), ctx=cv.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(v,0,0,64,48);
+      const d=ctx.getImageData(0,0,64,48).data;
+      const cur=new Uint8Array(64*48);
+      for(let i=0,p=0;i<d.length;i+=4,p++) cur[p]=(d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11);
+      if(prevFrame){
+        let s=0; for(let p=0;p<cur.length;p++) s+=Math.abs(cur[p]-prevFrame[p]);
+        motion = (s/cur.length) > 5.5;
+      }
+      prevFrame=cur;
+    }catch(e){}
+  }
+  if(motion){
+    lastMotionAt=Date.now();
+    if(!sessionActive){ motionStreak++; if(motionStreak>=2){ motionStreak=0; onPresence(); } }
+  } else {
+    motionStreak=0;
+    if(sessionActive && (convState==='idle'||convState==='done') && Date.now()-lastMotionAt>15000){
+      sessionActive=false; stopHandsFree();
+      $('capText').textContent=T().wait; setState('idle');
+    }
+  }
+}
+function daypart(){
+  const h=new Date().getHours();
+  const idx = h<12 ? 0 : (h<T().dpCut ? 1 : 2);
+  return T().dayparts[idx];
+}
+function onPresence(){
+  if(sessionActive) return;
+  sessionActive=true;
+  startHandsFree();
+  if(profile && profile.name && profile.lines && profile.lines.length){
+    convState='usual';
+    speak(T().greetNamed(daypart(), profile.name, linesSummary(profile.lines)));
+  } else {
+    convState='ordering';
+    speak(T().greetTime(daypart()));
+  }
+}
+function simulateCustomer(){ sessionActive=false; onPresence(); }
+function greet(){ simulateCustomer(); }
+
+/* ---------- reconocimiento de voz manos libres ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog=null, recogActive=false, handsFree=false;
+function updateMicUI(){
+  $('micBtn').classList.toggle('live', handsFree);
+  $('micLabel').textContent = handsFree ? T().micStop : T().mic;
+  setState(handsFree && !isSpeaking ? 'listening' : (isSpeaking?'speaking':'idle'));
+}
+function ensureRecog(){
+  if(!SR || !handsFree || recogActive || isSpeaking) return;
+  if(!recog){
+    recog=new SR();
+    recog.continuous=true; recog.interimResults=true; recog.maxAlternatives=1;
+    recog.onresult=e=>{
+      let fin='', interim='';
+      for(const r of e.results){ if(r.isFinal) fin+=r[0].transcript; else interim+=r[0].transcript; }
+      if(interim) $('statusLine').textContent='🎤 '+interim;
+      if(fin.trim()){ $('statusLine').textContent='🎤 '+fin.trim(); handleUtterance(fin.trim()); }
+    };
+    recog.onend=()=>{ recogActive=false; if(handsFree && !isSpeaking) setTimeout(ensureRecog, 300); updateMicUI(); };
+    recog.onerror=e=>{
+      recogActive=false;
+      if(e && e.error==='not-allowed'){ handsFree=false; toast(T().noVoice); }
+      else if(handsFree && !isSpeaking) setTimeout(ensureRecog, 700);
+      updateMicUI();
+    };
+  }
+  recog.lang = lang==='es' ? 'es-MX' : 'en-US';
+  try{ recog.start(); recogActive=true; }catch(e){}
+  updateMicUI();
+}
+function startHandsFree(){
+  if(!SR){ return; }
+  if(!handsFree){ handsFree=true; $('statusLine').textContent=T().listenStart; }
+  ensureRecog(); updateMicUI();
+}
+function stopHandsFree(){
+  handsFree=false;
+  if(recog){ try{recog.stop();}catch(e){} }
+  updateMicUI();
+}
+function toggleListen(){
+  if(!SR){ toast(T().noVoice); speak(T().noVoice); return; }
+  if(handsFree) stopHandsFree(); else startHandsFree();
+}
+
+/* ---------- parser conversacional ---------- */
+const YESRE=/\b(si|yes|claro|orale|va|bueno|ok|okay|andale|sale|correcto|enviala|envialo|mandala|mandalo|hazlo|do it|send it|sure|of course)\b/;
+const NORE=/\b(no|todavia no|aun no|espera|esperame|not yet|wait|hold on)\b/;
+const DONERE=/(eso es todo|es todo|seria todo|ya es todo|ya nada mas|nada mas|eso seria todo|that's all|thats all|that is all|nothing else|i'm done|im done)/;
+function isYes(t){ return YESRE.test(t); }
+function isNo(t){ return NORE.test(t); }
+
+function findHits(text){
   const hits=[];
   for(const [id,kws] of Object.entries(KW)){
     for(const kw0 of kws){
-      const kw=kw0.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+      const kw=norm(kw0);
       let idx=text.indexOf(kw);
       while(idx>=0){ hits.push({idx,id,len:kw.length}); idx=text.indexOf(kw, idx+kw.length); }
     }
   }
+  // "tacos" a secas (sin carne mencionada enseguida) = al pastor, el favorito
+  const tre=/\btacos?\b/g; let m;
+  while((m=tre.exec(text))){
+    const after=text.slice(m.index, m.index+22);
+    const covered=Object.values(KW).flat().some(k=>after.includes(norm(k)));
+    if(!covered) hits.push({idx:m.index, id:'pastor', len:m[0].length});
+  }
   hits.sort((a,b)=>a.idx-b.idx);
-  const used=[]; const accepted=[];
+  const used=[], accepted=[];
   for(const h of hits){
     if(used.some(([a,b])=>h.idx<b && h.idx+h.len>a)) continue;
     used.push([h.idx,h.idx+h.len]); accepted.push(h);
   }
-  if(!accepted.length){ speak(T().heardNone.replace('{t}', raw)); return; }
-  const names=[];
-  for(const h of accepted){
-    const before=text.slice(Math.max(0,h.idx-14),h.idx).trim().split(/\s+/).filter(Boolean);
-    let q=1;
-    for(let i=before.length-1;i>=0;i--){ if(NUMW[before[i]]!==undefined){ q=NUMW[before[i]]; break; } if(/^\d+$/.test(before[i])){ q=parseInt(before[i]); break; } }
-    order[h.id]=(order[h.id]||0)+q;
-    names.push(q+' x '+itemName(ITEMS.find(i=>i.id===h.id)));
+  return accepted;
+}
+function qtyBefore(text, from, to){
+  const seg=text.slice(from,to).trim().split(/\s+/).filter(Boolean);
+  let q=1;
+  for(let i=seg.length-1;i>=0;i--){
+    if(NUMW[seg[i]]!==undefined){ q=NUMW[seg[i]]; break; }
+    if(/^\d+$/.test(seg[i])){ q=parseInt(seg[i]); break; }
   }
-  renderMenu(); renderBar(); renderOrderList();
-  speak((lang==='es'?'Listo, agregué: ':'Done, I added: ')+names.join(', ')+'.');
+  return q;
+}
+function modsIn(seg){
+  const found=[];
+  for(const d of MOD_DEFS){
+    if(d.pats.some(p=>seg.includes(norm(p)))) found.push(d.k);
+  }
+  return found;
+}
+function searchItemIn(text){
+  const hits=findHits(text);
+  return hits.length ? hits[0].id : null;
 }
 
-/* ---------- language ---------- */
+function parseOrderText(t, raw){
+  // ¿para llevar o para comer aquí?
+  if(/(para llevar|to go)/.test(t)) setDining('llevar', false);
+  else if(/(para comer aqui|comer aqui|para aqui|dine in|for here)/.test(t)) setDining('aqui', false);
+  // ¿cierra la orden con esta frase? ("…y eso es todo"): primero se procesa lo demás
+  const done=DONERE.test(t);
+  if(done) t=t.replace(DONERE,' ');
+  // quitar platillos (los tramos consumidos se borran del texto para no re-agregarlos)
+  let removedNames=[];
+  const remRe=/(?:quita(?:me)?|quitar|cancela|cancelar|mejor sin|sin el|sin la|sin los|sin las|no quiero|ya no quiero|remove|take off|without the)\s+([a-z0-9 ]+?)(?=\s+y\s+|\s+and\s+|$)/g;
+  let rm; const remSpans=[];
+  while((rm=remRe.exec(t))){
+    const id=searchItemIn(' '+rm[1]+' ');
+    if(id && removeItemById(id)){ removedNames.push(itemName(findItem(id))); remSpans.push([rm.index, rm.index+rm[0].length]); }
+  }
+  if(remSpans.length){
+    const arr=t.split('');
+    for(const [a,b] of remSpans) for(let i=a;i<b && i<arr.length;i++) arr[i]=' ';
+    t=arr.join('');
+  }
+  if(removedNames.length){
+    renderMenu(); renderBar(); renderOrderList();
+    if(!findHits(t).length){
+      if(done){ finishOrder(); return; }
+      speak(T().removedVoice(removedNames.join(', '))); convState='ordering'; return;
+    }
+  }
+  // agregar platillos
+  const hits=findHits(t);
+  if(!hits.length){
+    if(removedNames.length){
+      if(done){ finishOrder(); return; }
+      speak(T().removedVoice(removedNames.join(', '))); convState='ordering'; return;
+    }
+    if(done){ finishOrder(); return; }
+    speak(raw ? T().heardNone.replace('{t}', raw) : T().notUnderstood);
+    return;
+  }
+  const addedDesc=[];
+  let prevEnd=0;
+  hits.forEach((h,i)=>{
+    const q=qtyBefore(t, prevEnd, h.idx);
+    const segEnd = i+1<hits.length ? hits[i+1].idx : t.length;
+    const mods=modsIn(t.slice(h.idx+h.len, segEnd));
+    addLine(h.id, q, mods);
+    addedDesc.push(q+' x '+itemName(findItem(h.id))+(mods.length?' ('+mods.map(modLabel).join(', ')+')':''));
+    prevEnd=h.idx+h.len;
+  });
+  renderMenu(); renderBar(); renderOrderList();
+  convState='ordering';
+  if(done){ finishOrder(); return; }
+  speak(T().addedVoice(addedDesc.join(', ')));
+}
+
+function finishOrder(){
+  if(totalQty()===0){ speak(T().doneEmpty); convState='ordering'; return; }
+  convState='confirm';
+  speak(T().summary(linesSummary(lines), money(totalCents())));
+}
+function loadUsual(){
+  lines=JSON.parse(JSON.stringify(profile.lines));
+  dining=profile.dining||null;
+  renderMenu(); renderBar(); renderOrderList(); renderDining();
+  convState='confirm';
+  speak(T().usualLoaded(linesSummary(lines))+' '+T().summary(linesSummary(lines), money(totalCents())));
+}
+function extractName(raw){
+  let s=raw.trim().replace(/[.!?]+$/,'');
+  s=s.replace(/^(me llamo|mi nombre es|yo soy|soy|my name is|i'm|i am)\s+/i,'');
+  const parts=s.split(/\s+/).filter(Boolean).slice(0,2);
+  if(!parts.length || /\d/.test(parts[0])) return null;
+  return parts.map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+}
+function handleUtterance(raw){
+  const t=' '+norm(raw).replace(/[¿?¡!.,;:"]/g,' ').replace(/\s+/g,' ')+' ';
+  const wc=t.trim().split(/\s+/).filter(Boolean).length;
+  const hasHits=findHits(t).length>0;
+  if(convState==='confirm'){
+    if((isYes(t) || DONERE.test(t)) && !hasHits && wc<=4){ convState='ordering'; sendOrder(); return; }
+    if(isNo(t) && !hasHits && wc<=3){ convState='ordering'; speak(T().confirmNo); return; }
+    convState='ordering'; parseOrderText(t, raw); return;
+  }
+  if(convState==='usual'){
+    if(isYes(t) && !hasHits && wc<=3){ loadUsual(); return; }
+    if(hasHits){ convState='ordering'; parseOrderText(t, raw); return; }
+    if(isNo(t)){ convState='ordering'; speak(T().usualNo); return; }
+    convState='ordering'; parseOrderText(t, raw); return;
+  }
+  if(convState==='askname'){
+    if(isNo(t) || /(ahora no|not now|despues|later)/.test(t)){ skipName(); return; }
+    const nm=extractName(raw);
+    if(nm) saveProfile(nm); else speak(T().nameRetry);
+    return;
+  }
+  parseOrderText(t, raw);
+}
+function parseVoice(raw){ handleUtterance(raw); }
+
+/* ---------- idioma ---------- */
 function setLang(l){
   lang=l;
   $('btnEs').classList.toggle('on', l==='es');
   $('btnEn').classList.toggle('on', l==='en');
   $('brandSub').textContent=T().sub;
-  $('micLabel').textContent=T().mic;
+  $('micLabel').textContent = handsFree ? T().micStop : T().mic;
   $('greetLabel').textContent=T().greetBtn;
+  $('simLabel').textContent=T().simBtn;
   $('orderTitle').textContent=T().yourOrder;
   $('sendBtn').textContent=T().send;
   $('keepBtn').textContent=T().keep;
   $('newBtn').textContent=T().newOrder;
   $('footNote').textContent=T().foot;
+  $('dineLabel').textContent=T().dineLabel;
+  $('dineHereTxt').textContent=T().dineHere;
+  $('dineGoTxt').textContent=T().dineGo;
+  $('nameInput').placeholder=T().namePh;
+  $('nameSave').textContent=T().nameSave;
+  $('nameSkip').textContent=T().nameSkip;
+  $('camStat').textContent = camOK ? T().camOn : T().camOff;
   document.documentElement.lang=l;
-  renderTabs(); renderMenu(); renderBar(); renderOrderList();
-  greet(false);
+  renderTabs(); renderMenu(); renderBar(); renderOrderList(); renderProfileBar();
+  if(recog && recogActive){ try{recog.stop();}catch(e){} }
+  if(convState==='idle') $('capText').textContent=T().wait;
 }
-function greet(full){ speak(full? T().greet : T().greetShort); }
 
 /* ---------- particles ---------- */
 (function(){
@@ -541,10 +944,9 @@ function greet(full){ speak(full? T().greet : T().greetShort); }
 })();
 
 /* ---------- init ---------- */
-renderTabs(); renderMenu(); renderBar(); renderOrderList();
-greet(true);
-let greeted=false;
-addEventListener('pointerdown', ()=>{ if(!greeted){ greeted=true; greet(true); } }, {once:false});
+renderTabs(); renderMenu(); renderBar(); renderOrderList(); renderDining(); renderProfileBar();
+$('capText').textContent=T().wait;
+initCamera();
 </script>
 </body>
 </html>
