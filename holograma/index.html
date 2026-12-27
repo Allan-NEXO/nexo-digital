@@ -717,7 +717,7 @@ async function presenceTick(){
   } else {
     motionStreak=0;
     if(sessionActive && (convState==='idle'||convState==='done') && Date.now()-lastMotionAt>15000){
-      sessionActive=false; stopHandsFree();
+      sessionActive=false; autoTriedThisSession=false; stopHandsFree();
       $('capText').textContent=T().wait; setState('idle');
     }
   }
@@ -730,7 +730,13 @@ function daypart(){
 function onPresence(){
   if(sessionActive) return;
   sessionActive=true;
-  if(vapiState==='ready' && !callActive){
+  autoTriedThisSession=false;
+  if(vapiState==='ready' && !callActive && !callConnecting){
+    if(canAutoStart()){
+      autoTriedThisSession=true;
+      startCall(true);      // v4.1: arranque automático — Luna saluda sola, sin toque
+      return;
+    }
     $('callBtn').classList.add('pulse');
     if(profile && profile.name && profile.lines && profile.lines.length){
       convState='usual';
@@ -956,6 +962,30 @@ let vapiState='loading';        // loading | ready | failed
 let callActive=false, callConnecting=false, callFinishDone=true;
 let callUserTexts=[], callAssistantTexts=[], callReport=null;
 
+/* ---------- v4.1: arranque automático por presencia ---------- */
+let micPerm='unknown';            // granted | prompt | denied | unknown (navigator.permissions)
+let sessionArmed=false;           // cualquier primer toque arma el auto-arranque de la sesión
+let autoTriedThisSession=false;   // un solo intento automático por sesión de presencia
+let autoStartBlockedUntil=0;      // respiro post-llamada: no auto-arrancar antes de este instante
+let callAuto=false;               // la llamada en curso arrancó sola (por presencia)
+
+async function initMicPerm(){
+  try{
+    if(navigator.permissions && navigator.permissions.query){
+      const st=await navigator.permissions.query({name:'microphone'});
+      micPerm=st.state;
+      const upd=()=>{ micPerm=st.state; };
+      if(st.addEventListener) st.addEventListener('change', upd); else st.onchange=upd;
+    }
+  }catch(e){ micPerm='unknown'; }
+}
+window.addEventListener('pointerdown', ()=>{ sessionArmed=true; }, {capture:true, passive:true});
+window.addEventListener('keydown', ()=>{ sessionArmed=true; }, {capture:true});
+function canAutoStart(){
+  return vapiState==='ready' && !callActive && !callConnecting && !autoTriedThisSession
+      && Date.now()>=autoStartBlockedUntil && (micPerm==='granted' || sessionArmed);
+}
+
 function setCallUI(){
   const b=$('callBtn'); if(!b) return;
   b.classList.toggle('incall', callActive);
@@ -966,9 +996,10 @@ function vapiNote(msg){ const n=$('vapiNote'); if(n) n.textContent=msg||''; }
 
 function toggleCall(){
   if(callActive || callConnecting){ endCall(); return; }
-  startCall();
+  startCall(false);
 }
-async function startCall(){
+async function startCall(auto){
+  callAuto=!!auto;
   $('callBtn').classList.remove('pulse');
   if(vapiState!=='ready' || !window.__vapiStart){
     vapiNote(T().vapiOff); toast(T().vapiOff); return;
@@ -978,13 +1009,14 @@ async function startCall(){
   callFinishDone=false;
   callConnecting=true; setCallUI(); vapiNote(T().callConnecting);
   // guardia: si la conexión no se confirma en 30 s, se libera la UI con el aviso amable
-  setTimeout(()=>{ if(callConnecting && !callActive){ callConnecting=false; callFinishDone=true; setCallUI(); setState('idle'); vapiNote(T().vapiOff); } }, 30000);
+  setTimeout(()=>{ if(callConnecting && !callActive){ callConnecting=false; callFinishDone=true; setCallUI(); setState('idle'); vapiNote(T().vapiOff); if(callAuto){ console.warn('[Luna] el arranque automático no conectó; se vuelve a la invitación con botón.'); $('callBtn').classList.add('pulse'); } } }, 30000);
   try{
     await window.__vapiStart(VAPI_ASSISTANT_ID);
     if(!callActive){ callActive=true; }   // por si el evento call-start tarda más que la promesa
     callConnecting=false; setCallUI(); vapiNote(T().inCall); setState('listening');
   }catch(err){
     callConnecting=false; callActive=false; callFinishDone=true; setCallUI(); setState('idle');
+    if(callAuto){ console.warn('[Luna] arranque automático rechazado por el navegador; se vuelve a la invitación con botón.', err); $('callBtn').classList.add('pulse'); }
     const m=((err && (err.message||err.type))||'')+'';
     if(/microphone|getusermedia|permission|denied|notallowed|audio/i.test(m)){ vapiNote(T().micDenied); toast(T().micDenied); }
     else { vapiNote(T().vapiOff); toast(T().vapiOff); }
@@ -997,6 +1029,8 @@ function endCall(){
 }
 function finishCall(){
   if(callFinishDone) return; callFinishDone=true;
+  autoStartBlockedUntil=Date.now()+20000;  // v4.1: respiro de ~20 s antes de auto-arrancar con el siguiente cliente
+  autoTriedThisSession=true;              // no re-arrancar con la misma persona que se va
   callActive=false; callConnecting=false; setCallUI(); setState('idle');
   vapiNote(T().callEnded);
   setTimeout(processCallOrder, 1200);   // margen por si llega el reporte de fin de llamada
@@ -1180,6 +1214,7 @@ renderTabs(); renderMenu(); renderBar(); renderOrderList(); renderDining(); rend
 $('capText').textContent=T().wait;
 setCallUI(); vapiNote(T().vapiLoading);
 initCamera();
+initMicPerm();
 </script>
 
 <script type="module">
