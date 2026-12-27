@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEXO · Tu vendedor virtual — Holograma</title>
+<style>
+:root{
+  --bg0:#010409; --bg1:#03182e; --bg2:#062a4a;
+  --cy:#4fd8ff; --cy2:#19a7ff; --cy3:#8feaff; --ink:#dff6ff;
+  --panel:rgba(8,38,66,.72); --line:rgba(79,216,255,.35);
+  --gold:#e0a526; --gold2:#f5d67b; --goldsoft:rgba(224,165,38,.16);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  color:var(--ink); min-height:100vh;
+  background:radial-gradient(120% 90% at 50% 0%, var(--bg2) 0%, var(--bg1) 45%, var(--bg0) 100%);
+  overflow-x:hidden;
+}
+#particles{position:fixed; inset:0; z-index:0; pointer-events:none}
+.scanlines{position:fixed; inset:0; z-index:60; pointer-events:none;
+  background:repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px);
+  mix-blend-mode:multiply; opacity:.5}
+.scanband{position:fixed; left:0; right:0; height:120px; z-index:61; pointer-events:none;
+  background:linear-gradient(180deg, transparent, rgba(245,214,123,.06), transparent);
+  animation:bandmove 7s linear infinite}
+@keyframes bandmove{0%{top:-15%}100%{top:110%}}
+.wrap{position:relative; z-index:2; max-width:560px; margin:0 auto; padding:14px 14px 60px}
+
+/* ---------- header ---------- */
+header{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 2px 2px; flex-wrap:wrap}
+.brand h1{margin:0; font-size:19px; letter-spacing:.14em; font-weight:800; color:#fff;
+  text-shadow:0 0 14px rgba(245,214,123,.75)}
+.brand .sub{font-size:11px; letter-spacing:.22em; color:var(--gold2); text-transform:uppercase; margin-top:2px}
+.badge{font-size:9.5px; letter-spacing:.12em; color:#231600; background:var(--gold);
+  padding:3px 8px; border-radius:99px; font-weight:800; white-space:nowrap}
+.langtog{display:flex; border:1px solid var(--line); border-radius:99px; overflow:hidden}
+.langtog button{background:transparent; color:var(--cy3); border:0; padding:7px 13px; font-weight:700;
+  font-size:13px; cursor:pointer}
+.langtog button.on{background:var(--gold); color:#231600}
+@media (max-width:480px){
+  .brand h1{font-size:16px}
+  .brand .sub{font-size:9.5px; letter-spacing:.12em; white-space:nowrap}
+  .langtog button{padding:6px 10px; font-size:12.5px}
+  .badge{font-size:8.5px; padding:3px 6px}
+}
+
+/* ---------- avatar stage ---------- */
+.stage{position:relative; margin-top:6px; height:372px; display:flex; align-items:flex-end; justify-content:center}
+.beam{position:absolute; bottom:44px; left:50%; transform:translateX(-50%);
+  width:270px; height:300px; pointer-events:none;
+  background:linear-gradient(0deg, rgba(245,214,123,.30), rgba(79,216,255,.06) 70%, transparent);
+  clip-path:polygon(38% 100%, 62% 100%, 96% 0, 4% 0);
+  filter:blur(6px); opacity:.85}
+.avatar{position:relative; z-index:3; width:228px; margin-bottom:50px;
+  animation:floaty 5.2s ease-in-out infinite;
+  filter:drop-shadow(0 0 10px rgba(245,214,123,.40)) drop-shadow(0 0 36px rgba(224,165,38,.20));
+  transition:filter .3s}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.avatar img.ph{display:block; width:100%; border-radius:20px;
+  -webkit-mask-image:linear-gradient(180deg,#000 80%,transparent 99%);
+  mask-image:linear-gradient(180deg,#000 80%,transparent 99%)}
+.avatar video.vid{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block;
+  border-radius:20px; opacity:0; transition:opacity .18s ease; pointer-events:none;
+  -webkit-mask-image:linear-gradient(180deg,#000 80%,transparent 99%);
+  mask-image:linear-gradient(180deg,#000 80%,transparent 99%)}
+.avatar video.vid.on{opacity:1}
+.avatar::after{content:""; position:absolute; inset:0; border-radius:20px; pointer-events:none;
+  background:linear-gradient(180deg, rgba(255,240,200,.05), rgba(120,225,255,.02) 55%, rgba(224,165,38,.12));
+  box-shadow:inset 0 0 0 1px rgba(245,214,123,.25), inset 0 0 34px rgba(3,20,40,.35)}
+.eq{position:absolute; z-index:4; bottom:118px; left:50%; transform:translateX(-50%);
+  display:flex; gap:4px; align-items:flex-end; height:26px; opacity:0; transition:opacity .25s}
+.eq i{display:block; width:5px; border-radius:3px; background:var(--gold2); box-shadow:0 0 8px var(--gold)}
+.stage.speaking .eq{opacity:1}
+.stage.speaking .eq i{animation:eqb .5s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:.08s}.eq i:nth-child(3){animation-delay:.16s}
+.eq i:nth-child(4){animation-delay:.24s}.eq i:nth-child(5){animation-delay:.12s}
+@keyframes eqb{from{height:5px}to{height:24px}}
+/* base */
+.base{position:absolute; bottom:6px; left:50%; transform:translateX(-50%); width:300px; height:86px; z-index:2}
+.ring{position:absolute; left:50%; top:50%; border-radius:50%; border:2px solid rgba(245,214,123,.55);
+  transform:translate(-50%,-50%) rotateX(72deg); box-shadow:0 0 18px rgba(224,165,38,.30) inset}
+.ring.r1{width:290px;height:290px}
+.ring.r2{width:224px;height:224px; border-style:dashed; animation:ringspin 9s linear infinite}
+.ring.r3{width:158px;height:158px; border-color:rgba(255,240,200,.85); animation:ringspin 6s linear infinite reverse}
+@keyframes ringspin{from{transform:translate(-50%,-50%) rotateX(72deg) rotateZ(0)}to{transform:translate(-50%,-50%) rotateX(72deg) rotateZ(360deg)}}
+.core{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:74px; height:20px; border-radius:50%;
+  background:radial-gradient(50% 50% at 50% 50%, rgba(255,246,220,.95), rgba(245,214,123,.45) 55%, transparent 75%);
+  filter:blur(1px)}
+.stage.listening .ring{border-color:rgba(80,255,190,.75)}
+.stage.listening .core{background:radial-gradient(50% 50% at 50% 50%, rgba(210,255,235,.95), rgba(60,255,180,.5) 55%, transparent 75%)}
+
+/* caption + controls */
+.caption{position:relative; z-index:3; margin-top:2px; background:var(--panel); border:1px solid var(--line);
+  border-radius:14px; padding:12px 14px; backdrop-filter:blur(4px)}
+.caption .who{font-size:10.5px; letter-spacing:.2em; color:var(--gold2); font-weight:800; margin-bottom:4px}
+.caption p{margin:0; font-size:16.5px; line-height:1.42; color:#f2fbff; min-height:46px}
+.statusline{margin-top:8px; font-size:12.5px; color:var(--cy3); min-height:16px; text-align:center}
+.controls0{display:flex; gap:10px; margin-top:10px}
+.callbtn{flex:1; display:flex; align-items:center; justify-content:center; gap:9px;
+  background:linear-gradient(180deg,#ffc93c,#e0a526); color:#231600; border:1px solid rgba(255,217,122,.85);
+  font-size:17px; font-weight:800; padding:15px; border-radius:14px; cursor:pointer;
+  box-shadow:0 0 22px rgba(224,165,38,.45)}
+.callbtn:active{transform:scale(.98)}
+.callbtn.pulse{animation:callpulse 1.6s ease-in-out infinite}
+@keyframes callpulse{0%,100%{box-shadow:0 0 14px rgba(224,165,38,.35)}50%{box-shadow:0 0 36px rgba(224,165,38,.9)}}
+.callbtn.incall{background:linear-gradient(180deg,#ff5f6d,#d42b3a); color:#fff; border-color:rgba(255,160,170,.8);
+  box-shadow:0 0 22px rgba(255,80,90,.45)}
+.callbtn:disabled{opacity:.6}
+.vapinote{margin-top:7px; font-size:12px; color:#9fd4ef; text-align:center; min-height:15px}
+.controls2{display:flex; gap:10px; margin-top:10px; align-items:center}
+.simbtn{flex:1; background:var(--goldsoft); color:#ffd97a; border:1px solid rgba(224,165,38,.55);
+  border-radius:14px; padding:12px; font-size:14.5px; font-weight:800; cursor:pointer}
+.simbtn:active{transform:scale(.98)}
+.camstat{flex:1.25; font-size:12px; color:#9fd4ef; text-align:right; line-height:1.4}
+
+/* ---------- tarjeta de precios ---------- */
+.prices{margin-top:18px; background:var(--panel); border:1px solid rgba(245,214,123,.35);
+  border-radius:16px; padding:14px 16px; backdrop-filter:blur(4px)}
+.prices h2{margin:0 0 4px; font-size:13px; letter-spacing:.16em; color:var(--gold2); text-transform:uppercase}
+.prices .sub2{margin:0 0 10px; font-size:12.5px; color:#b9e2f5}
+.plan{display:flex; align-items:baseline; justify-content:space-between; gap:10px;
+  padding:9px 0; border-top:1px dashed rgba(245,214,123,.25)}
+.plan:first-of-type{border-top:0}
+.plan .pn{font-size:14.5px; color:#fff; font-weight:700}
+.plan .pd{display:block; font-size:12px; color:#b9e2f5; font-weight:400; margin-top:1px}
+.plan .pp{font-size:15px; font-weight:800; color:var(--gold2); white-space:nowrap}
+.plan .pp small{display:block; font-size:11px; color:#b9e2f5; font-weight:600; text-align:right}
+.plan.star{background:rgba(224,165,38,.10); border:1px solid rgba(224,165,38,.45); border-radius:12px;
+  padding:10px 12px; margin:6px -4px 2px}
+.pnote{margin:10px 0 0; font-size:12px; color:#9fd4ef; text-align:center}
+
+/* ---------- panel de cita ---------- */
+.cita{margin-top:16px; display:none; background:rgba(6,42,30,.75); border:1px solid rgba(80,255,190,.5);
+  border-radius:16px; padding:14px 16px}
+.cita.open{display:block}
+.cita h2{margin:0 0 8px; font-size:13px; letter-spacing:.16em; color:#8ff5c8; text-transform:uppercase}
+.crow{display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-top:1px dashed rgba(80,255,190,.25)}
+.crow:first-of-type{border-top:0}
+.crow .ck{font-size:12.5px; color:#b9e2f5; letter-spacing:.06em}
+.crow .cv{font-size:14.5px; color:#fff; font-weight:700; text-align:right}
+.cita .cfoot{margin:9px 0 0; font-size:12px; color:#9fd4ef}
+
+footer{margin-top:22px; text-align:center; font-size:10.5px; letter-spacing:.14em; color:rgba(159,212,239,.65)}
+.toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px); z-index:90;
+  background:rgba(4,26,48,.97); border:1px solid var(--gold); color:#ffe1a1; font-size:14px; font-weight:700;
+  padding:11px 18px; border-radius:99px; opacity:0; pointer-events:none; transition:.3s; max-width:92vw; text-align:center}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+<div class="scanlines"></div>
+<div class="scanband"></div>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>NEXO</h1>
+      <div class="sub" id="brandSub">Tu vendedor virtual</div>
+    </div>
+    <span class="badge" id="liveBadge">HOLOGRAMA EN VIVO</span>
+    <div class="langtog">
+      <button id="btnEs" class="on" onclick="setLang('es')">ES</button>
+      <button id="btnEn" onclick="setLang('en')">EN</button>
+    </div>
+  </header>
+
+  <!-- AVATAR STAGE -->
+  <div class="stage" id="stage">
+    <div class="beam"></div>
+    <div class="avatar" id="avatar">
+      <img class="ph" src="nexo-avatar.jpg" alt="Nexo, tu vendedor virtual">
+      <video class="vid" id="vidIdle" src="nexo-idle.mp4" muted loop playsinline autoplay preload="auto"></video>
+      <video class="vid" id="vidTalk" src="nexo-hablando.mp4" muted loop playsinline preload="auto"></video>
+      <video class="vid" id="vidListen" src="nexo-escuchando.mp4" muted loop playsinline preload="auto"></video>
+    </div>
+    <div class="eq"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="base">
+      <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><div class="core"></div>
+    </div>
+  </div>
+
+  <!-- CAPTION + VOICE CONTROLS -->
+  <div class="caption">
+    <div class="who">NEXO · <span id="capState">EN LÍNEA</span></div>
+    <p id="capText"></p>
+  </div>
+  <div class="statusline" id="statusLine"></div>
+  <div class="controls0">
+    <button class="callbtn" id="callBtn" onclick="toggleCall()">📞 <span id="callLabel">Hablar con Nexo</span></button>
+  </div>
+  <div class="vapinote" id="vapiNote"></div>
+  <div class="controls2">
+    <button class="simbtn" id="simBtn" onclick="simulateCustomer()">👋 <span id="simLabel">Simular cliente</span></button>
+    <span class="camstat" id="camStat">📷 Buscando cámara…</span>
+  </div>
+  <video id="camVideo" playsinline muted style="display:none"></video>
+  <canvas id="camCanvas" width="64" height="48" style="display:none"></canvas>
+
+  <!-- PRECIOS -->
+  <section class="prices">
+    <h2 id="pricesTitle">Paquete Completo</h2>
+    <p class="sub2" id="pricesSub">Tu recepcionista con IA contesta, agenda y nunca deja un cliente en espera.</p>
+    <div class="plan star">
+      <div><span class="pn" id="planPackName">⭐ Paquete Completo</span>
+      <span class="pd" id="planPackDesc">Recepcionista IA + menú QR + QR de reseñas de Google</span></div>
+      <div class="pp">$597 <span style="font-size:12px">USD</span><small id="planPackMo">+ $497/mes</small></div>
+    </div>
+    <div class="plan">
+      <div><span class="pn" id="planRecName">Recepcionista IA</span>
+      <span class="pd" id="planRecDesc">Contesta tus llamadas 24/7 en inglés y español</span></div>
+      <div class="pp">$497 <span style="font-size:12px">USD</span><small>+ $497/mes</small></div>
+    </div>
+    <div class="plan">
+      <div><span class="pn" id="planQrName">Menú QR</span>
+      <span class="pd" id="planQrDesc">Tu menú en el celular del cliente, siempre actualizado</span></div>
+      <div class="pp">$149 <span style="font-size:12px">USD</span><small>+ $49/mes</small></div>
+    </div>
+    <p class="pnote" id="pricesNote">Precios de instalación en USD. Pregúntale a Nexo lo que quieras: él te agenda la visita de cierre.</p>
+  </section>
+
+  <!-- CITA CAPTURADA -->
+  <section class="cita" id="citaPanel">
+    <h2 id="citaTitle">✅ Cita agendada</h2>
+    <div id="citaRows"></div>
+    <p class="cfoot" id="citaFoot">Allan te confirma la visita en persona. ¡Gracias!</p>
+  </section>
+
+  <footer id="footNote">PROTOTIPO NEXO · VENDEDOR HOLOGRAMA · NEXO DIGITAL</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let lang='es';
+
+const I18N={
+  es:{ sub:'Tu vendedor virtual', badge:'HOLOGRAMA EN VIVO', online:'EN LÍNEA', speaking:'HABLANDO', listening:'ESCUCHANDO',
+    wait:'Hola, soy Nexo. Contesto las llamadas de tu negocio las 24 horas, agendo tus citas y ningún cliente se queda en espera. Toca «Hablar con Nexo» y pregúntame lo que quieras.',
+    callBtn:'Hablar con Nexo', callHangup:'Colgar', callConnecting:'Conectando…',
+    simBtn:'Simular cliente', camOn:'📷 Cámara activa: Nexo te ve y te saluda solo', camOff:'📷 Sin cámara: toca «Hablar con Nexo»',
+    camSearch:'📷 Buscando cámara…',
+    vapiLoading:'Conectando el servicio de voz en vivo…',
+    vapiOff:'La voz en vivo no está disponible ahorita. Inténtalo de nuevo en un momento.',
+    inCall:'Estás platicando con Nexo en vivo. Pregúntale del servicio, precios o agenda tu visita.',
+    callEnded:'Llamada terminada. ¡Gracias por platicar con Nexo!',
+    micDenied:'Necesito permiso de micrófono para platicar. Actívalo y vuelve a tocar el botón.',
+    citaTitle:'✅ Cita agendada', citaFoot:'Allan te confirma la visita en persona. ¡Gracias!',
+    cNombre:'Nombre', cNegocio:'Negocio', cTelefono:'Teléfono', cDia:'Día', cHora:'Hora', cNotas:'Notas',
+    noCita:'La llamada terminó sin cita capturada.',
+    pricesTitle:'Paquete Completo', pricesSub:'Tu recepcionista con IA contesta, agenda y nunca deja un cliente en espera.',
+    planPackName:'⭐ Paquete Completo', planPackDesc:'Recepcionista IA + menú QR + QR de reseñas de Google', planPackMo:'+ $497/mes',
+    planRecName:'Recepcionista IA', planRecDesc:'Contesta tus llamadas 24/7 en inglés y español',
+    planQrName:'Menú QR', planQrDesc:'Tu menú en el celular del cliente, siempre actualizado',
+    pricesNote:'Precios de instalación en USD. Pregúntale a Nexo lo que quieras: él te agenda la visita de cierre.',
+    foot:'PROTOTIPO NEXO · VENDEDOR HOLOGRAMA · NEXO DIGITAL' },
+  en:{ sub:'Your virtual sales rep', badge:'LIVE HOLOGRAM', online:'ONLINE', speaking:'SPEAKING', listening:'LISTENING',
+    wait:'Hi, I am Nexo. I answer your business calls 24/7, book your appointments and no customer is ever left on hold. Tap "Talk to Nexo" and ask me anything.',
+    callBtn:'Talk to Nexo', callHangup:'Hang up', callConnecting:'Connecting…',
+    simBtn:'Simulate customer', camOn:'📷 Camera on: Nexo sees you and greets you on his own', camOff:'📷 No camera: tap "Talk to Nexo"',
+    camSearch:'📷 Looking for camera…',
+    vapiLoading:'Connecting the live voice service…',
+    vapiOff:'Live voice is not available right now. Please try again in a moment.',
+    inCall:'You are talking live with Nexo. Ask him about the service, prices, or book your visit.',
+    callEnded:'Call ended. Thanks for talking with Nexo!',
+    micDenied:'I need microphone permission to talk. Enable it and tap the button again.',
+    citaTitle:'✅ Appointment booked', citaFoot:'Allan will confirm your visit in person. Thank you!',
+    cNombre:'Name', cNegocio:'Business', cTelefono:'Phone', cDia:'Day', cHora:'Time', cNotas:'Notes',
+    noCita:'The call ended with no appointment captured.',
+    pricesTitle:'Complete Package', pricesSub:'Your AI receptionist answers, books appointments and never leaves a customer waiting.',
+    planPackName:'⭐ Complete Package', planPackDesc:'AI receptionist + QR menu + Google reviews QR', planPackMo:'+ $497/mo',
+    planRecName:'AI Receptionist', planRecDesc:'Answers your calls 24/7 in English and Spanish',
+    planQrName:'QR Menu', planQrDesc:'Your menu on your customer\u2019s phone, always up to date',
+    pricesNote:'Setup prices in USD. Ask Nexo anything: he will book your closing visit.',
+    foot:'NEXO PROTOTYPE · HOLOGRAM SALES REP · NEXO DIGITAL' }
+};
+const T=()=>I18N[lang];
+
+let toastTimer=null;
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'), 3600);
+}
+
+/* ---------- estados del avatar (clips en movimiento) ---------- */
+let avatarState='idle';
+const CLIP_OF={idle:'vidIdle', speaking:'vidTalk', listening:'vidListen'};
+function setState(st){
+  const stage=$('stage');
+  stage.classList.toggle('speaking', st==='speaking');
+  stage.classList.toggle('listening', st==='listening');
+  $('capState').textContent = st==='speaking'?T().speaking : st==='listening'?T().listening : T().online;
+  avatarState=st; showClip();
+}
+function showClip(){
+  for(const key in CLIP_OF){
+    const v=$(CLIP_OF[key]); if(!v) continue;
+    const active = CLIP_OF[key]===CLIP_OF[avatarState];
+    if(active){
+      if(v.dataset.ready==='1') v.classList.add('on');
+      const p=v.play(); if(p&&p.catch) p.catch(()=>{});
+    } else {
+      v.classList.remove('on'); v.pause();
+    }
+  }
+}
+const clipTries={};
+function tryPlay(v){
+  if(!v) return;
+  try{ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
+}
+function armClipRetry(){
+  for(const key in CLIP_OF){ const v=$(CLIP_OF[key]); if(v) tryPlay(v); }
+  showClip();
+}
+for(const key in CLIP_OF){
+  const v=$(CLIP_OF[key]); if(!v) continue;
+  clipTries[v.id]=0;
+  v.addEventListener('canplay', ()=>{ v.dataset.ready='1'; clipTries[v.id]=0; if(CLIP_OF[avatarState]===v.id) showClip(); });
+  v.addEventListener('error', ()=>{
+    v.dataset.ready='0'; v.classList.remove('on');
+    clipTries[v.id]=(clipTries[v.id]||0)+1;
+    if(clipTries[v.id]<=2){ setTimeout(()=>{ try{ v.load(); }catch(e){} }, 1200*clipTries[v.id]); }
+  }, true);
+  tryPlay(v);
+}
+window.addEventListener('pointerdown', armClipRetry);
+
+/* ---------- presencia: cámara frontal (réplica de Luna) ---------- */
+let camOK=false, prevFrame=null, motionStreak=0, lastMotionAt=Date.now();
+let sessionActive=false;
+async function initCamera(){
+  const stat=$('camStat');
+  try{
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no gUM');
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}, audio:false});
+    const v=$('camVideo'); v.srcObject=stream; await v.play();
+    camOK=true; stat.textContent=T().camOn;
+    setInterval(presenceTick, 350);
+  }catch(e){ camOK=false; stat.textContent=T().camOff; }
+}
+async function presenceTick(){
+  const v=$('camVideo'); if(!v || v.readyState<2) return;
+  let face=false;
+  if('FaceDetector' in window){
+    try{ const faces=await new FaceDetector({fastMode:true}).detect(v); face=faces && faces.length>0; }catch(e){}
+  }
+  let motion=face;
+  if(!motion){
+    try{
+      const cv=$('camCanvas'), ctx=cv.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(v,0,0,64,48);
+      const d=ctx.getImageData(0,0,64,48).data;
+      const cur=new Uint8Array(64*48);
+      for(let i=0,p=0;i<d.length;i+=4,p++) cur[p]=(d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11);
+      if(prevFrame){
+        let s=0; for(let p=0;p<cur.length;p++) s+=Math.abs(cur[p]-prevFrame[p]);
+        motion = (s/cur.length) > 5.5;
+      }
+      prevFrame=cur;
+    }catch(e){}
+  }
+  if(motion){
+    lastMotionAt=Date.now();
+    if(!sessionActive){ motionStreak++; if(motionStreak>=2){ motionStreak=0; onPresence(); } }
+  } else {
+    motionStreak=0;
+    if(sessionActive && !callActive && !callConnecting && Date.now()-lastMotionAt>15000){
+      sessionActive=false; autoTriedThisSession=false;
+      setState('idle');
+    }
+  }
+}
+function onPresence(){
+  if(sessionActive) return;
+  sessionActive=true;
+  autoTriedThisSession=false;
+  if(canAutoStart()){
+    autoTriedThisSession=true;
+    startCall(true);      // arranque automático — Nexo saluda solo, sin toque
+    return;
+  }
+  $('callBtn').classList.add('pulse');
+}
+function simulateCustomer(){ sessionActive=false; onPresence(); }
+
+/* ---------- idioma ---------- */
+function setLang(l){
+  lang=l;
+  $('btnEs').classList.toggle('on', l==='es');
+  $('btnEn').classList.toggle('on', l==='en');
+  $('brandSub').textContent=T().sub;
+  $('liveBadge').textContent=T().badge;
+  $('callLabel').textContent = callActive ? T().callHangup : (callConnecting ? T().callConnecting : T().callBtn);
+  if(vapiState==='failed') vapiNote(T().vapiOff);
+  $('simLabel').textContent=T().simBtn;
+  $('camStat').textContent = camOK ? T().camOn : T().camOff;
+  $('pricesTitle').textContent=T().pricesTitle;
+  $('pricesSub').textContent=T().pricesSub;
+  $('planPackName').textContent=T().planPackName;
+  $('planPackDesc').textContent=T().planPackDesc;
+  $('planPackMo').textContent=T().planPackMo;
+  $('planRecName').textContent=T().planRecName;
+  $('planRecDesc').textContent=T().planRecDesc;
+  $('planQrName').textContent=T().planQrName;
+  $('planQrDesc').textContent=T().planQrDesc;
+  $('pricesNote').textContent=T().pricesNote;
+  $('citaTitle').textContent=T().citaTitle;
+  $('citaFoot').textContent=T().citaFoot;
+  $('footNote').textContent=T().foot;
+  document.documentElement.lang=l;
+  if(!callActive && !callConnecting) $('capText').textContent=T().wait;
+  setState(avatarState);
+}
+</script>
+
+<script>
+'use strict';
+/* =====================================================================
+   VAPI — ASISTENTE DE NEXO («Nexo — Ventas», cableado 2026-12-26)
+   ===================================================================== */
+const VAPI_ASSISTANT_ID='571a96da-8c5f-427c-8703-d498bc175ec7';
+let vapiState='loading';        // loading | ready | failed
+let callActive=false, callConnecting=false, callFinishDone=true;
+let callUserTexts=[], callAssistantTexts=[], callReport=null;
+
+/* ---------- arranque automático por presencia (réplica de Luna v4.1) ---------- */
+let micPerm='unknown';            // granted | prompt | denied | unknown (navigator.permissions)
+let sessionArmed=false;           // cualquier primer toque arma el auto-arranque de la sesión
+let autoTriedThisSession=false;   // un solo intento automático por sesión de presencia
+let autoStartBlockedUntil=0;      // respiro post-llamada: no auto-arrancar antes de este instante
+let callAuto=false;               // la llamada en curso arrancó sola (por presencia)
+
+async function initMicPerm(){
+  try{
+    if(navigator.permissions && navigator.permissions.query){
+      const st=await navigator.permissions.query({name:'microphone'});
+      micPerm=st.state;
+      const upd=()=>{ micPerm=st.state; };
+      if(st.addEventListener) st.addEventListener('change', upd); else st.onchange=upd;
+    }
+  }catch(e){ micPerm='unknown'; }
+}
+window.addEventListener('pointerdown', ()=>{ sessionArmed=true; }, {capture:true, passive:true});
+window.addEventListener('keydown', ()=>{ sessionArmed=true; }, {capture:true});
+function canAutoStart(){
+  return vapiState==='ready' && !callActive && !callConnecting && !autoTriedThisSession
+      && Date.now()>=autoStartBlockedUntil && (micPerm==='granted' || sessionArmed);
+}
+
+function setCallUI(){
+  const b=$('callBtn'); if(!b) return;
+  b.classList.toggle('incall', callActive);
+  $('callLabel').textContent = callActive ? T().callHangup : (callConnecting ? T().callConnecting : T().callBtn);
+  b.disabled = callConnecting;
+}
+function vapiNote(msg){ const n=$('vapiNote'); if(n) n.textContent=msg||''; }
+
+function toggleCall(){
+  if(callActive || callConnecting){ endCall(); return; }
+  startCall(false);
+}
+async function startCall(auto){
+  callAuto=!!auto;
+  $('callBtn').classList.remove('pulse');
+  if(vapiState!=='ready' || !window.__vapiStart){
+    vapiNote(T().vapiOff); toast(T().vapiOff); return;
+  }
+  callUserTexts=[]; callAssistantTexts=[]; callReport=null;
+  callFinishDone=false;
+  callConnecting=true; setCallUI(); vapiNote(T().callConnecting);
+  // guardia: si la conexión no se confirma en 30 s, se libera la UI con el aviso amable
+  setTimeout(()=>{ if(callConnecting && !callActive){ callConnecting=false; callFinishDone=true; setCallUI(); setState('idle'); vapiNote(T().vapiOff); if(callAuto){ console.warn('[Nexo] el arranque automático no conectó; se vuelve a la invitación con botón.'); $('callBtn').classList.add('pulse'); } } }, 30000);
+  try{
+    await window.__vapiStart(VAPI_ASSISTANT_ID);
+    if(!callActive){ callActive=true; }   // por si el evento call-start tarda más que la promesa
+    callConnecting=false; setCallUI(); vapiNote(T().inCall); setState('listening');
+  }catch(err){
+    callConnecting=false; callActive=false; callFinishDone=true; setCallUI(); setState('idle');
+    if(callAuto){ console.warn('[Nexo] arranque automático rechazado por el navegador; se vuelve a la invitación con botón.', err); $('callBtn').classList.add('pulse'); }
+    const m=((err && (err.message||err.type))||'')+'';
+    if(/microphone|getusermedia|permission|denied|notallowed|audio/i.test(m)){ vapiNote(T().micDenied); toast(T().micDenied); }
+    else { vapiNote(T().vapiOff); toast(T().vapiOff); }
+  }
+}
+function endCall(){
+  if(window.__vapiStop){ try{ window.__vapiStop(); }catch(e){} }
+  if(callConnecting && !callActive){ callConnecting=false; callFinishDone=true; setCallUI(); }
+  else if(callActive){ setTimeout(()=>{ finishCall(); }, 6000); }   // red de seguridad: si el evento call-end no llega, la UI se libera igual
+}
+function finishCall(){
+  if(callFinishDone) return; callFinishDone=true;
+  autoStartBlockedUntil=Date.now()+20000;  // respiro de ~20 s antes de auto-arrancar con el siguiente cliente
+  autoTriedThisSession=true;              // no re-arrancar con la misma persona que se va
+  callActive=false; callConnecting=false; setCallUI(); setState('idle');
+  vapiNote(T().callEnded);
+  setTimeout(processCallCita, 1200);   // margen por si llega el reporte de fin de llamada
+}
+
+/* puente con el módulo del SDK (script type=module al final del body) */
+window.NEXO_BRIDGE = {
+  ready(){ vapiState='ready'; setCallUI(); if(!callActive) vapiNote(''); },
+  failed(){ vapiState='failed'; setCallUI(); vapiNote(T().vapiOff); },
+  callStart(){ callActive=true; callConnecting=false; setCallUI(); vapiNote(T().inCall); setState('listening'); },
+  callEnd(){ finishCall(); },
+  speechStart(){ if(callActive) setState('speaking'); },
+  speechEnd(){ if(callActive) setState('listening'); },
+  transcript(role, text, isFinal){
+    if(!text) return;
+    if(role==='assistant'){
+      $('capText').textContent=text;
+      if(callActive) setState('speaking');
+      if(isFinal) callAssistantTexts.push(text);
+    } else {
+      $('statusLine').textContent='🎤 '+text;
+      if(isFinal) callUserTexts.push(text);
+    }
+  },
+  report(msg){ if(msg) callReport=msg; },
+  error(e){
+    const m=((e && (e.message||e.type||e.error))||'')+'';
+    if(/microphone|permission|denied|notallowed/i.test(m) && (callActive||callConnecting)){
+      vapiNote(T().micDenied); toast(T().micDenied);
+    }
+    if(/meeting has ended|ejected|call has ended/i.test(m)) finishCall();
+  }
+};
+
+/* ----- la cita al terminar la llamada ----- */
+function extractStructuredCita(report){
+  if(!report) return null;
+  const cand = report.analysis && report.analysis.structuredOutputs;
+  if(!cand) return null;
+  const vals = Array.isArray(cand) ? cand : Object.values(cand);
+  for(const v of vals){
+    if(!v) continue;
+    const r = (v.result!==undefined) ? v.result : v;
+    if(r && typeof r==='object' && !Array.isArray(r)) return r;
+  }
+  return null;
+}
+function pickField(obj, keys){
+  if(!obj) return '';
+  for(const k of Object.keys(obj)){
+    const nk=k.toLowerCase().replace(/[^a-z]/g,'');
+    for(const want of keys){
+      if(nk===want || nk.includes(want)){
+        const val=obj[k];
+        if(val!==null && val!==undefined && String(val).trim()!=='') return String(val).trim().slice(0,80);
+      }
+    }
+  }
+  return '';
+}
+function citaFromStructured(so){
+  if(!so) return null;
+  // la cita puede venir anidada en un sub-objeto
+  let src=so;
+  for(const k of Object.keys(so)){
+    const nk=k.toLowerCase();
+    if((nk.includes('cita')||nk.includes('appointment')||nk.includes('agend')) && so[k] && typeof so[k]==='object'){ src=so[k]; break; }
+  }
+  // el asistente entrega «fecha_hora» combinada en un solo campo: se captura
+  // aparte para repartirla entre día y hora sin que se duplique en ambas filas
+  let fechaHora='';
+  for(const k of Object.keys(src)){
+    const nk=k.toLowerCase().replace(/[^a-z]/g,'');
+    if(nk==='fechahora'||nk==='fechayhora'){
+      const val=src[k];
+      if(val!==null&&val!==undefined&&String(val).trim()!=='') fechaHora=String(val).trim().slice(0,80);
+    }
+  }
+  const cita={
+    nombre:  pickField(src,['nombre','name','cliente','contacto','contactname','person']),
+    negocio: pickField(src,['negocio','business','empresa','company','businessname','local']),
+    telefono:pickField(src,['telefono','phone','celular','whatsapp','tel','phonenumber','movil']),
+    dia:     pickField(src,['dia','day','fecha','date','diacita','fechacita']),
+    hora:    pickField(src,['hora','time','horacita','hour']),
+    notas:   pickField(src,['notas','notes','nota','comentario','comments','resumen','summary','interes','interest'])
+  };
+  if(fechaHora){
+    if(cita.dia===fechaHora) cita.dia='';
+    if(cita.hora===fechaHora) cita.hora='';
+    if(!cita.hora){
+      const m=fechaHora.match(/(\d{1,2}:\d{2}\s*(?:am|pm|a\.m\.|p\.m\.)?|\d{1,2}\s*(?:am|pm|de la mañana|de la tarde|de la noche))/i);
+      if(m) cita.hora=m[1].trim();
+    }
+    cita.dia=fechaHora;
+    if(cita.hora && cita.dia.includes(cita.hora))
+      cita.dia=cita.dia.replace(cita.hora,'').replace(/\s*(a las|at)\s*$/i,'').replace(/[,;]\s*$/,'').trim();
+    if(!cita.dia) cita.dia=fechaHora;
+  }
+  // fecha y hora pueden venir juntas en un solo campo
+  if(cita.dia && !cita.hora){
+    const m=cita.dia.match(/(\d{1,2}:\d{2}\s*(?:am|pm|a\.m\.|p\.m\.)?)/i);
+    if(m){ cita.hora=m[1]; }
+  }
+  if(cita.dia && cita.hora && cita.dia.includes(cita.hora)) cita.dia=cita.dia.replace(cita.hora,'').replace(/[,;]\s*$/,'').trim();
+  return (cita.nombre||cita.negocio||cita.telefono||cita.dia||cita.hora) ? cita : null;
+}
+function citaFromTranscript(){
+  const cita={nombre:'',negocio:'',telefono:'',dia:'',hora:'',notas:''};
+  const all=callUserTexts.join(' ');
+  const pm=all.replace(/[\s.\-()]/g,' ').match(/(\+?\d[\d ]{6,}\d)/);
+  if(pm) cita.telefono=pm[1].replace(/\s+/g,' ').trim().slice(0,24);
+  for(const raw of callUserTexts){
+    if(!cita.nombre && /(me llamo|mi nombre es|my name is)/i.test(raw)){
+      let s=raw.replace(/.*?(me llamo|mi nombre es|my name is)\s+/i,'').replace(/[.!?]+$/,'').trim();
+      s=s.split(/\s+(y|and)\s+/i)[0].split(/\s+/).slice(0,3).join(' ');
+      if(s && !/\d/.test(s)) cita.nombre=s.charAt(0).toUpperCase()+s.slice(1);
+    }
+  }
+  return (cita.nombre||cita.telefono) ? cita : null;
+}
+function processCallCita(){
+  let cita=citaFromStructured(extractStructuredCita(callReport));
+  if(!cita) cita=citaFromTranscript();
+  if(!cita){
+    toast(T().noCita);
+    return;
+  }
+  const rows=[
+    [T().cNombre, cita.nombre],[T().cNegocio, cita.negocio],[T().cTelefono, cita.telefono],
+    [T().cDia, cita.dia],[T().cHora, cita.hora],[T().cNotas, cita.notas]
+  ].filter(([,v])=>v);
+  $('citaRows').innerHTML=rows.map(([k,v])=>
+    `<div class="crow"><span class="ck">${k}</span><span class="cv">${v.replace(/</g,'&lt;')}</span></div>`).join('');
+  $('citaPanel').classList.add('open');
+  $('citaPanel').scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+/* ---------- particles ---------- */
+(function(){
+  const cv=$('particles'), ctx=cv.getContext('2d'); let W,H,ps=[];
+  function size(){ W=cv.width=innerWidth; H=cv.height=innerHeight; }
+  size(); addEventListener('resize', size);
+  for(let i=0;i<70;i++) ps.push({x:Math.random(),y:Math.random(),s:Math.random()*1.8+.4,v:Math.random()*.00045+.00012,o:Math.random()*.5+.15});
+  (function loop(){
+    ctx.clearRect(0,0,W,H);
+    for(const p of ps){ p.y-=p.v; if(p.y<-.02){p.y=1.02;p.x=Math.random();}
+      ctx.beginPath(); ctx.arc(p.x*W,p.y*H,p.s,0,7); ctx.fillStyle=`rgba(245,214,123,${p.o})`; ctx.fill(); }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ---------- init ---------- */
+$('capText').textContent=T().wait;
+setCallUI(); vapiNote(T().vapiLoading);
+setState('idle');
+initCamera();
+initMicPerm();
+</script>
+
+<script type="module">
+(async()=>{
+  const B=()=>window.NEXO_BRIDGE;
+  try{
+    const mod=await import('https://cdn.jsdelivr.net/npm/@vapi-ai/web/+esm');
+    const Vapi=(mod.default && mod.default.default)||mod.default||mod.Vapi;
+    if(!Vapi) throw new Error('Vapi export not found');
+    const vapi=new Vapi('ddc53528-a22e-4f86-97b2-e7581678d998');
+    window.__vapiStart=(assistantId)=>vapi.start(assistantId);
+    window.__vapiStop=()=>vapi.stop();
+    vapi.on('call-start', ()=>{ if(B()) B().callStart(); });
+    vapi.on('call-end', ()=>{ if(B()) B().callEnd(); });
+    vapi.on('speech-start', ()=>{ if(B()) B().speechStart(); });
+    vapi.on('speech-end', ()=>{ if(B()) B().speechEnd(); });
+    vapi.on('message', (msg)=>{
+      if(!msg || !B()) return;
+      if(msg.type==='transcript'){ B().transcript(msg.role, msg.transcript||'', msg.transcriptType==='final'); }
+      else if(msg.type==='end-of-call-report'){ B().report(msg); }
+    });
+    vapi.on('error', (e)=>{ if(B()) B().error(e); });
+    if(B()) B().ready();
+  }catch(err){
+    if(B()) B().failed(err);
+  }
+})();
+</script>
+</body>
+</html>
