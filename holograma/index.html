@@ -625,16 +625,46 @@ const AVATARS={
 };
 const VOICES={
   f:[
-    {id:'clara',   name:'Clara',   desc:{es:'Natural · profesional', en:'Natural · professional'}, spec:{provider:'vapi', voiceId:'Clara',    version:2}, sample:'voces/clara.mp3'},
-    {id:'emma',    name:'Emma',    desc:{es:'Natural · amable',      en:'Natural · friendly'},     spec:{provider:'vapi', voiceId:'Emma',     version:2}, sample:'voces/emma.mp3'},
-    {id:'savannah',name:'Savannah',desc:{es:'Natural · juvenil',     en:'Natural · youthful'},     spec:{provider:'vapi', voiceId:'Savannah', version:2}, sample:'voces/savannah.mp3'}
+    {id:'clara',   name:'Clara',   desc:{es:'Natural · profesional', en:'Natural · professional'}, sample:'voces/clara.mp3'},
+    {id:'emma',    name:'Emma',    desc:{es:'Natural · amable',      en:'Natural · friendly'},     sample:'voces/emma.mp3'},
+    {id:'savannah',name:'Savannah',desc:{es:'Natural · juvenil',     en:'Natural · youthful'},     sample:'voces/savannah.mp3'}
   ],
   m:[
-    {id:'nico',   name:'Nico',   desc:{es:'Natural · amable',    en:'Natural · friendly'}, spec:{provider:'vapi', voiceId:'Nico',   version:2}, sample:'voces/nico.mp3'},
-    {id:'elliot', name:'Elliot', desc:{es:'Natural · tranquilo', en:'Natural · calm'},     spec:{provider:'vapi', voiceId:'Elliot', version:2}, sample:'voces/elliot.mp3'},
-    {id:'neil',   name:'Neil',   desc:{es:'Natural · juvenil',   en:'Natural · youthful'}, spec:{provider:'vapi', voiceId:'Neil',   version:2}, sample:'voces/neil.mp3'}
+    {id:'nico',   name:'Nico',   desc:{es:'Natural · amable',    en:'Natural · friendly'}, sample:'voces/nico.mp3'},
+    {id:'elliot', name:'Elliot', desc:{es:'Natural · tranquilo', en:'Natural · calm'},     sample:'voces/elliot.mp3'},
+    {id:'neil',   name:'Neil',   desc:{es:'Natural · juvenil',   en:'Natural · youthful'}, sample:'voces/neil.mp3'}
   ]
 };
+/* =====================================================================
+   MAPA VOZ → ASISTENTE VAPI  (completo: las 6 voces tienen asistente)
+   Cada voz tiene su PROPIO asistente real en Vapi, creado ya con esa
+   voz configurada. La llamada usa vapi.start(assistantIdDeEsaVoz) SIN
+   override de voz: el servicio real de Vapi IGNORA el override de voz
+   de assistantOverrides (falla en vivo en el teléfono de Allan,
+   2026-12-27: cambiaba la voz en el selector y la llamada seguía con
+   la voz anterior). El mecanismo asistente-por-voz es el probado
+   (así funcionan el asistente de Luna y el de Nexo).
+   El respaldo al asistente base (Clara) con el toast avVoiceFail solo
+   aplica si una voz quedara en null en este mapa.
+   ===================================================================== */
+const VOICE_ASSISTANT_IDS={
+  clara:   '50207d6d-5919-4f59-80ba-180ae22959bd', // Clara v2 — asistente «Luna» actual
+  emma:    '66c6b318-2ec3-4c7a-8efc-382f33412ceb', // asistente propio con voz Emma v2
+  savannah:'5c337343-4b94-48c3-9c8b-876eb47c9f43', // asistente propio con voz Savannah v2
+  nico:    'b4b09ee7-9ade-4900-80a9-23daff1c99fc', // asistente propio con voz Nico v2
+  elliot:  '6ec63bf3-feb5-47c0-9768-d1db508d90ec', // asistente propio con voz Elliot v2
+  neil:    '26bf58ef-4c06-400c-a3f2-08f36750a5aa'  // asistente propio con voz Neil v2
+};
+const FALLBACK_ASSISTANT_ID='50207d6d-5919-4f59-80ba-180ae22959bd'; // = asistente de Clara
+function voiceAssistantId(voiceId){ return VOICE_ASSISTANT_IDS[voiceId] || null; }
+function curAssistantId(){
+  const v=curVoiceObj();
+  return (v && voiceAssistantId(v.id)) || FALLBACK_ASSISTANT_ID;
+}
+function curVoicePending(){
+  const v=curVoiceObj();
+  return !(v && voiceAssistantId(v.id));
+}
 let curAvatar='luna';
 let curVoice={f:'clara', m:'nico'};
 function loadCajeroCfg(){
@@ -732,12 +762,16 @@ function speakSampleFallback(g){
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }catch(e){}
 }
-function buildOverrides(){
+/* Saludo con el nombre del avatar elegido. Es el ÚNICO override que se
+   intenta (firstMessage); la VOZ ya NO viaja en overrides — la define el
+   asistente elegido en el mapa VOICE_ASSISTANT_IDS. Si el SDK rechazara
+   este override, startCall reintenta sin él y la llamada sigue con el
+   saludo propio del asistente: el nombre nunca bloquea la llamada. */
+function buildFirstMessage(){
   const a=AVATARS[curAvatar];
-  const fm = lang==='es'
+  return lang==='es'
     ? `¡Hola! Bienvenidos a Taquería La Misión. Soy ${a.name}. ¿Qué vamos a servirte hoy?`
     : `Hello! Welcome to Taquería La Misión. I am ${a.name}. What can I serve you today?`;
-  return { firstMessage: fm, voice: curVoiceObj().spec };
 }
 
 /* ---------- menú táctil + orden ---------- */
@@ -881,7 +915,7 @@ function setLang(l){
   $('btnEn').classList.toggle('on', l==='en');
   $('brandSub').textContent=T().sub;
   $('liveBadge').textContent=T().badge;
-  $('callLabel').textContent = callActive ? T().callHangup : (callConnecting ? T().callConnecting : T().callBtn + avName());
+  $('callLabel').textContent = (callActive || callConnecting) ? T().callHangup : (T().callBtn + avName());
   $('playInviteTxt').textContent=T().tapLive;
   $('vidLoadingTxt').textContent=T().loadingVid;
   if(vapiState==='failed') vapiNote(T().vapiOff);
@@ -918,6 +952,8 @@ function setLang(l){
    Al terminar la llamada, la orden llega en el structured output
    «orden_final»; el total SIEMPRE se recalcula en página contra el menú.
    ===================================================================== */
+/* Asistente base (Clara v2). El asistente de CADA llamada sale del mapa
+   VOICE_ASSISTANT_IDS según la voz elegida — ver curAssistantId(). */
 const VAPI_ASSISTANT_ID='50207d6d-5919-4f59-80ba-180ae22959bd';
 let vapiState='loading';
 let callActive=false, callConnecting=false, callFinishDone=true;
@@ -949,9 +985,11 @@ function canAutoStart(){
 
 function setCallUI(){
   const b=$('callBtn'); if(!b) return;
-  b.classList.toggle('incall', callActive);
-  $('callLabel').textContent = callActive ? T().callHangup : (callConnecting ? T().callConnecting : T().callBtn + avName());
-  b.disabled = callConnecting;
+  b.classList.toggle('incall', callActive || callConnecting);
+  /* Durante «conectando» el botón dice COLGAR y NUNCA se deshabilita:
+     es la salida si la conexión se queda colgada a mitad de camino. */
+  $('callLabel').textContent = (callActive || callConnecting) ? T().callHangup : (T().callBtn + avName());
+  b.disabled = false;
 }
 function vapiNote(msg){ const n=$('vapiNote'); if(n) n.textContent=msg||''; }
 
@@ -969,15 +1007,35 @@ async function startCall(auto){
   callUserTexts=[]; callAssistantTexts=[]; callReport=null;
   callFinishDone=false;
   callConnecting=true; setCallUI(); vapiNote(T().callConnecting);
-  setTimeout(()=>{ if(callConnecting && !callActive){ callConnecting=false; callFinishDone=true; setCallUI(); setState('idle'); vapiNote(T().vapiOff); if(callAuto){ console.warn('[Luna] el arranque automático no conectó; se vuelve a la invitación con botón.'); $('callBtn').classList.add('pulse'); } } }, 30000);
-  let voiceMissed=false;
+  /* Vigilante de conexión: si en 15 s la llamada ni conectó ni terminó
+     (estado intermedio colgado), el botón Colgar y este vigilante
+     resetean la UI — nadie se queda atrapado en «Conectando…». */
+  clearTimeout(startCall._wd);
+  startCall._wd=setTimeout(()=>{
+    if(callConnecting && !callActive){
+      console.warn('[Luna] conexión sin respuesta en 15 s; reseteo de UI.');
+      stopSdkQuiet();
+      finishCall();
+      vapiNote(T().vapiOff);
+      if(callAuto){ $('callBtn').classList.add('pulse'); }
+    }
+  }, 15000);
+  /* La voz la define el ASISTENTE elegido en VOICE_ASSISTANT_IDS (sin
+     override de voz: el servicio real lo ignora). Solo se intenta el
+     override de firstMessage para que salude con el nombre del avatar;
+     si el SDK lo rechaza, se reintenta sin override y la llamada sigue
+     con el saludo propio del asistente. */
+  const assistantId=curAssistantId();
+  const voicePending=curVoicePending();
   try{
-    try{ await window.__vapiStart(VAPI_ASSISTANT_ID, buildOverrides()); }
-    catch(e1){ voiceMissed=true; await window.__vapiStart(VAPI_ASSISTANT_ID); }
+    try{ await window.__vapiStart(assistantId, { firstMessage: buildFirstMessage() }); }
+    catch(e1){ await window.__vapiStart(assistantId); }
+    if(callFinishDone){ stopSdkQuiet(); return; } // el usuario colgó mientras conectaba: no resucitar la UI
     if(!callActive){ callActive=true; }
     callConnecting=false; setCallUI(); vapiNote(T().inCall(avName(), AVATARS[curAvatar].gender)); setState('listening');
-    if(voiceMissed) toast(T().avVoiceFail);
+    if(voicePending) toast(T().avVoiceFail);
   }catch(err){
+    clearTimeout(startCall._wd);
     callConnecting=false; callActive=false; callFinishDone=true; setCallUI(); setState('idle');
     if(callAuto){ console.warn('[Luna] arranque automático rechazado por el navegador; se vuelve a la invitación con botón.', err); $('callBtn').classList.add('pulse'); }
     const m=((err && (err.message||err.type))||'')+'';
@@ -985,13 +1043,25 @@ async function startCall(auto){
     else { vapiNote(T().vapiOff); toast(T().vapiOff); }
   }
 }
+/* stop() del SDK tragándose cualquier error o promesa rechazada */
+function stopSdkQuiet(){
+  if(window.__vapiStop){
+    try{ const p=window.__vapiStop(); if(p && p.catch) p.catch(()=>{}); }catch(e){}
+  }
+}
+/* COLGAR A PRUEBA DE TODO (falla en vivo 2026-12-27: «le doy colgar y
+   no cuelga» — antes se esperaba hasta 6 s el call-end del SDK y si el
+   SDK no lo emitía, la UI se quedaba en llamada): se pide stop() al SDK
+   y SIN esperar su respuesta se resetea la UI al instante con
+   finishCall(), que es idempotente — si el call-end llega después, el
+   handler no revienta ni reabre nada. */
 function endCall(){
-  if(window.__vapiStop){ try{ window.__vapiStop(); }catch(e){} }
-  if(callConnecting && !callActive){ callConnecting=false; callFinishDone=true; setCallUI(); }
-  else if(callActive){ setTimeout(()=>{ finishCall(); }, 6000); }
+  stopSdkQuiet();
+  finishCall();
 }
 function finishCall(){
   if(callFinishDone) return; callFinishDone=true;
+  clearTimeout(startCall._wd);
   autoStartBlockedUntil=Date.now()+20000;
   autoTriedThisSession=true;
   callActive=false; callConnecting=false; setCallUI(); setState('idle');
