@@ -209,6 +209,26 @@ header{display:flex; align-items:center; justify-content:space-between; gap:10px
 .namepanel .saveb{background:var(--cy2); color:#02182e; border:0; border-radius:12px; padding:12px 16px;
   font-size:14.5px; font-weight:800; cursor:pointer; font-family:inherit}
 
+/* ---------- selector de avatar y voz ---------- */
+.avsel{margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px 16px; backdrop-filter:blur(4px)}
+.avsel h2{margin:0 0 10px; font-size:13px; letter-spacing:.16em; color:var(--cy3); text-transform:uppercase}
+.avgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+.avcard{position:relative; background:rgba(2,16,30,.55); border:2px solid rgba(79,216,255,.25); border-radius:14px; overflow:hidden; cursor:pointer; padding:0; font-family:inherit; text-align:center; -webkit-tap-highlight-color:transparent}
+.avcard img{width:100%; aspect-ratio:4/5; object-fit:cover; object-position:top; display:block}
+.avcard .avn{display:block; padding:7px 4px 9px; font-size:14px; font-weight:800; color:#fff}
+.avcard.on{border-color:var(--gold); box-shadow:0 0 14px rgba(224,165,38,.45)}
+.avcard.soon{cursor:default}
+.avcard.soon img{filter:grayscale(.55) brightness(.72)}
+.avsoon{position:absolute; top:8px; left:50%; transform:translateX(-50%); background:rgba(2,16,30,.88); color:var(--gold2); border:1px solid rgba(224,165,38,.6); font-size:9.5px; font-weight:800; letter-spacing:.08em; padding:3px 8px; border-radius:99px; text-transform:uppercase; white-space:nowrap}
+.avvoice{margin-top:13px}
+.avvlabel{font-size:11px; letter-spacing:.16em; color:var(--cy3); text-transform:uppercase; font-weight:800; margin-bottom:7px}
+.avvoices{display:flex; gap:8px; flex-wrap:wrap}
+.vchip{display:flex; align-items:center; gap:8px; background:rgba(2,16,30,.55); border:1px solid rgba(79,216,255,.35); color:#dff6ff; border-radius:99px; padding:7px 7px 7px 14px; font-size:13.5px; font-weight:700; cursor:pointer}
+.vchip.on{border-color:var(--gold); color:#ffe1a1; box-shadow:0 0 10px rgba(224,165,38,.35)}
+.vchip .vs{width:26px; height:26px; flex:none; border-radius:50%; border:0; background:var(--cy2); color:#02182e; font-size:11px; cursor:pointer; display:flex; align-items:center; justify-content:center; padding-left:2px; font-family:inherit}
+.vchip .vd{display:block; font-size:10.5px; font-weight:600; color:#9fd4ef}
+.avvnote{margin-top:8px; font-size:11.5px; color:#9fd4ef}
+
 footer{margin-top:22px; text-align:center; font-size:10.5px; letter-spacing:.14em; color:rgba(159,212,239,.65)}
 .toast{position:fixed; left:50%; bottom:96px; transform:translateX(-50%) translateY(20px); z-index:90;
   background:rgba(4,26,48,.97); border:1px solid var(--gold); color:#ffe1a1; font-size:14px; font-weight:700;
@@ -256,7 +276,7 @@ footer{margin-top:22px; text-align:center; font-size:10.5px; letter-spacing:.14e
 
   <!-- CAPTION + VOICE CONTROLS -->
   <div class="caption">
-    <div class="who">LUNA · <span id="capState">EN ESPERA</span></div>
+    <div class="who"><span id="capName">LUNA</span> · <span id="capState">EN ESPERA</span></div>
     <p id="capText"></p>
   </div>
   <div class="statusline" id="statusLine"></div>
@@ -271,6 +291,17 @@ footer{margin-top:22px; text-align:center; font-size:10.5px; letter-spacing:.14e
   </div>
   <video id="camVideo" playsinline muted style="display:none"></video>
   <canvas id="camCanvas" width="64" height="48" style="display:none"></canvas>
+
+  <!-- SELECTOR DE AVATAR Y VOZ -->
+  <section class="avsel" id="avatarPanel">
+    <h2 id="avSelTitle">Elige tu cajero/a</h2>
+    <div class="avgrid" id="avGrid"></div>
+    <div class="avvoice">
+      <div class="avvlabel" id="avVoiceLabel">Voz</div>
+      <div class="avvoices" id="avVoiceRow"></div>
+      <div class="avvnote" id="avVoiceNote"></div>
+    </div>
+  </section>
 
   <!-- MENÚ -->
   <section class="menu">
@@ -359,17 +390,20 @@ const money=c=>'$'+(c/100).toFixed(2);
 const I18N={
   es:{ sub:'Holograma de pedidos · NEXO', badge:'DEMO', waiting:'EN ESPERA', speaking:'HABLANDO', listening:'ESCUCHANDO',
     wait:'Estoy en espera… acércate a la pantalla y te saludo sola, sin tocar nada.',
-    greet:(g,n)=>`¡${g}! Bienvenidos a Taquería La Misión. Soy Luna. ¿Qué vamos a servirte hoy?`,
+    greet:(g,n)=>`¡${g}! Bienvenidos a Taquería La Misión. Soy ${n}. ¿Qué vamos a servirte hoy?`,
     greetKnown:(g,n,usual)=>`¡${g}, ${n}! Qué bueno verte de nuevo. ¿Te sirvo lo de siempre${usual?': '+usual:''}?`,
     gd:'Buenos días', ga:'Buenas tardes', gn:'Buenas noches',
-    callBtn:'Hablar con Luna', callHangup:'Colgar', callConnecting:'Conectando…',
+    callBtn:'Hablar con ', callHangup:'Colgar', callConnecting:'Conectando…',
+    avTitle:'Elige tu cajero/a', avVoice:'Voz', avSoon:'Próximamente',
+    avSoonToast:'Ese avatar llega muy pronto', avVoiceNote:'La voz elegida se aplica en la siguiente llamada.',
+    avVoiceFail:'La voz elegida no se pudo aplicar; se usó la voz base.',
     tapLive:'Toca para verla en vivo', loadingVid:'Cargando video…',
     simBtn:'Simular cliente', usualBtn:'Lo de siempre',
-    camOn:'📷 Cámara activa: Luna te ve y te saluda sola', camOff:'📷 Sin cámara: toca «Hablar con Luna»',
+    camOn:n=>'📷 Cámara activa: '+n+' te ve y te saluda sin tocar nada', camOff:n=>'📷 Sin cámara: toca «Hablar con '+n+'»',
     camSearch:'📷 Buscando cámara…',
     vapiLoading:'Conectando el servicio de voz en vivo…',
     vapiOff:'La voz en vivo no está disponible ahorita. Inténtalo de nuevo en un momento.',
-    inCall:'Estás platicando con Luna en vivo. Pide hablando con ella, como con una cajera de verdad.',
+    inCall:(n,g)=>'Estás platicando con '+n+' en vivo. Pide hablando con '+(g==='f'?'ella':'él')+', como con '+(g==='f'?'una cajera':'un cajero')+' de verdad.',
     callEnded:'Llamada terminada. ¡Gracias por venir a Taquería La Misión!',
     micDenied:'Necesito permiso de micrófono para platicar. Actívalo y vuelve a tocar el botón.',
     menuTitle:'Menú · Toca para pedir',
@@ -387,17 +421,20 @@ const I18N={
     foot:'PROTOTIPO NEXO · CAJERA HOLOGRAMA · NEXO DIGITAL' },
   en:{ sub:'Order hologram · NEXO', badge:'DEMO', waiting:'WAITING', speaking:'SPEAKING', listening:'LISTENING',
     wait:'I am on standby… step up to the screen and I will greet you on my own, no touching needed.',
-    greet:(g,n)=>`${g}! Welcome to Taquería La Misión. I am Luna. What can I serve you today?`,
+    greet:(g,n)=>`${g}! Welcome to Taquería La Misión. I am ${n}. What can I serve you today?`,
     greetKnown:(g,n,usual)=>`${g}, ${n}! Great to see you again. Shall I get your usual${usual?': '+usual:''}?`,
     gd:'Good morning', ga:'Good afternoon', gn:'Good evening',
-    callBtn:'Talk to Luna', callHangup:'Hang up', callConnecting:'Connecting…',
+    callBtn:'Talk to ', callHangup:'Hang up', callConnecting:'Connecting…',
+    avTitle:'Choose your cashier', avVoice:'Voice', avSoon:'Coming soon',
+    avSoonToast:'That avatar is coming very soon', avVoiceNote:'The selected voice applies on the next call.',
+    avVoiceFail:'The selected voice could not be applied; the base voice was used.',
     tapLive:'Tap to see her live', loadingVid:'Loading video…',
     simBtn:'Simulate customer', usualBtn:'My usual',
-    camOn:'📷 Camera on: Luna sees you and greets you on her own', camOff:'📷 No camera: tap "Talk to Luna"',
+    camOn:n=>'📷 Camera on: '+n+' sees you and greets you without touching anything', camOff:n=>'📷 No camera: tap "Talk to '+n+'"',
     camSearch:'📷 Looking for camera…',
     vapiLoading:'Connecting the live voice service…',
     vapiOff:'Live voice is not available right now. Please try again in a moment.',
-    inCall:'You are talking live with Luna. Order by talking to her, just like a real cashier.',
+    inCall:(n,g)=>'You are talking live with '+n+'. Order by talking, just like with a real cashier.',
     callEnded:'Call ended. Thanks for coming to Taquería La Misión!',
     micDenied:'I need microphone permission to talk. Enable it and tap the button again.',
     menuTitle:'Menu · Tap to order',
@@ -524,9 +561,9 @@ async function initCamera(){
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no gUM');
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}, audio:false});
     const v=$('camVideo'); v.srcObject=stream; await v.play();
-    camOK=true; stat.textContent=T().camOn;
+    camOK=true; stat.textContent=T().camOn(avName());
     setInterval(presenceTick, 350);
-  }catch(e){ camOK=false; stat.textContent=T().camOff; }
+  }catch(e){ camOK=false; stat.textContent=T().camOff(avName()); }
 }
 async function presenceTick(){
   const v=$('camVideo'); if(!v || v.readyState<2) return;
@@ -567,7 +604,7 @@ function onPresence(){
   autoTriedThisSession=false;
   const c=getClient();
   if(c) $('capText').textContent=T().greetKnown(greetWord(), c.name, usualText(c));
-  else $('capText').textContent=T().greet(greetWord());
+  else $('capText').textContent=T().greet(greetWord(), avName());
   if(canAutoStart()){
     autoTriedThisSession=true;
     startCall(true);
@@ -576,6 +613,132 @@ function onPresence(){
   $('callBtn').classList.add('pulse');
 }
 function simulateCustomer(){ sessionActive=false; onPresence(); }
+
+/* ---------- catálogo de avatares y voces (el negocio elige su cajero/a) ---------- */
+const AVATARS={
+  luna:  {name:'Luna',   gender:'f', ready:true,  photo:'luna-avatar.jpg',   clips:{idle:'luna2-idle.mp4',   talk:'luna2-hablando.mp4',   listen:'luna2-escuchando.mp4'}},
+  sky:   {name:'Sky',    gender:'f', ready:true,  photo:'sky-avatar.jpg',    clips:{idle:'sky-idle.mp4',     talk:'sky-hablando.mp4',     listen:'sky-escuchando.mp4'}},
+  maya:  {name:'Maya',   gender:'f', ready:true,  photo:'maya-avatar.jpg',   clips:{idle:'maya-idle.mp4',    talk:'maya-hablando.mp4',    listen:'maya-escuchando.mp4'}},
+  diego: {name:'Diego',  gender:'m', ready:true,  photo:'diego-avatar.jpg',  clips:{idle:'diego-idle.mp4',   talk:'diego-hablando.mp4',   listen:'diego-escuchando.mp4'}},
+  cole:  {name:'Cole',   gender:'m', ready:false, photo:'cole-avatar.jpg',   clips:null},
+  marcus:{name:'Marcus', gender:'m', ready:false, photo:'marcus-avatar.jpg', clips:null}
+};
+const VOICES={
+  f:[
+    {id:'clara',   name:'Clara',   desc:{es:'Natural · profesional', en:'Natural · professional'}, spec:{provider:'vapi', voiceId:'Clara',    version:2}, sample:'voces/clara.mp3'},
+    {id:'emma',    name:'Emma',    desc:{es:'Natural · amable',      en:'Natural · friendly'},     spec:{provider:'vapi', voiceId:'Emma',     version:2}, sample:'voces/emma.mp3'},
+    {id:'savannah',name:'Savannah',desc:{es:'Natural · juvenil',     en:'Natural · youthful'},     spec:{provider:'vapi', voiceId:'Savannah', version:2}, sample:'voces/savannah.mp3'}
+  ],
+  m:[
+    {id:'nico',   name:'Nico',   desc:{es:'Natural · amable',    en:'Natural · friendly'}, spec:{provider:'vapi', voiceId:'Nico',   version:2}, sample:'voces/nico.mp3'},
+    {id:'elliot', name:'Elliot', desc:{es:'Natural · tranquilo', en:'Natural · calm'},     spec:{provider:'vapi', voiceId:'Elliot', version:2}, sample:'voces/elliot.mp3'},
+    {id:'neil',   name:'Neil',   desc:{es:'Natural · juvenil',   en:'Natural · youthful'}, spec:{provider:'vapi', voiceId:'Neil',   version:2}, sample:'voces/neil.mp3'}
+  ]
+};
+let curAvatar='luna';
+let curVoice={f:'clara', m:'nico'};
+function loadCajeroCfg(){
+  try{
+    const c=JSON.parse(localStorage.getItem('luna2_cajero')||'null');
+    if(c){
+      if(AVATARS[c.a] && AVATARS[c.a].ready) curAvatar=c.a;
+      if(VOICES.f.some(v=>v.id===c.vf)) curVoice.f=c.vf;
+      if(VOICES.m.some(v=>v.id===c.vm)) curVoice.m=c.vm;
+    }
+  }catch(e){}
+}
+function saveCajeroCfg(){
+  try{ localStorage.setItem('luna2_cajero', JSON.stringify({a:curAvatar, vf:curVoice.f, vm:curVoice.m})); }catch(e){}
+}
+function avName(){ return AVATARS[curAvatar].name; }
+function curVoiceObj(){
+  const g=AVATARS[curAvatar].gender;
+  return VOICES[g].find(v=>v.id===curVoice[g]) || VOICES[g][0];
+}
+function renderAvatarPanel(){
+  if(!$('avGrid')) return;
+  $('avSelTitle').textContent=T().avTitle;
+  $('avGrid').innerHTML=Object.keys(AVATARS).map(id=>{
+    const a=AVATARS[id];
+    return `<button class="avcard ${id===curAvatar?'on':''} ${a.ready?'':'soon'}" onclick="pickAvatar('${id}')" aria-label="${a.name}">
+      <img src="${a.photo}?v=1" alt="${a.name}" loading="lazy">
+      ${a.ready?'':`<span class="avsoon">${T().avSoon}</span>`}
+      <span class="avn">${a.name}</span></button>`;
+  }).join('');
+  const g=AVATARS[curAvatar].gender;
+  $('avVoiceLabel').textContent=T().avVoice+' · '+avName();
+  $('avVoiceRow').innerHTML=VOICES[g].map(v=>
+    `<span class="vchip ${v.id===curVoice[g]?'on':''}" onclick="pickVoice('${v.id}')">
+       <span>${v.name}<span class="vd">${v.desc[lang]}</span></span>
+       <button class="vs" onclick="event.stopPropagation(); pickVoice('${v.id}'); playVoiceSample('${v.id}')" aria-label="Escuchar ${v.name}">▶</button>
+     </span>`).join('');
+  $('avVoiceNote').textContent=T().avVoiceNote;
+}
+function applyAvatarMedia(){
+  const a=AVATARS[curAvatar];
+  const ph=document.querySelector('.avatar img.ph');
+  if(ph){ ph.src=a.photo+'?v=1'; ph.alt=a.name+', cajero/a virtual'; }
+  const map={idle:'vidIdle', talk:'vidTalk', listen:'vidListen'};
+  for(const key in map){
+    const v=$(map[key]); if(!v) continue;
+    try{ v.pause(); }catch(e){}
+    v.classList.remove('on'); v.dataset.ready='0'; clipTries[v.id]=0;
+    v.src=a.clips[key]+'?v=1';
+    try{ v.load(); }catch(e){}
+  }
+  videoLive=false;
+  const cn=$('capName'); if(cn) cn.textContent=a.name.toUpperCase();
+  setCallUI();
+  showClip();
+}
+function pickAvatar(id){
+  const a=AVATARS[id]; if(!a) return;
+  if(!a.ready){ toast(T().avSoonToast); return; }
+  if(id!==curAvatar){
+    curAvatar=id; saveCajeroCfg();
+    applyAvatarMedia();
+    const cs=$('camStat');
+    if(cs && !/Buscando|Looking/.test(cs.textContent)) cs.textContent = camOK ? T().camOn(avName()) : T().camOff(avName());
+    if(!callActive && !callConnecting && !sessionActive) $('capText').textContent=T().wait;
+  }
+  renderAvatarPanel();
+}
+function pickVoice(id){
+  const g=AVATARS[curAvatar].gender;
+  if(!VOICES[g].some(v=>v.id===id)) return;
+  curVoice[g]=id; saveCajeroCfg(); renderAvatarPanel();
+}
+let sampleAudio=null;
+function playVoiceSample(id){
+  const g=AVATARS[curAvatar].gender;
+  const v=VOICES[g].find(x=>x.id===id); if(!v) return;
+  try{
+    if(sampleAudio){ sampleAudio.pause(); sampleAudio=null; }
+    sampleAudio=new Audio(v.sample);
+    const p=sampleAudio.play();
+    if(p && p.catch) p.catch(()=>speakSampleFallback(g));
+  }catch(e){ speakSampleFallback(g); }
+}
+function speakSampleFallback(g){
+  try{
+    const txt = lang==='es' ? '¡Hola! Bienvenidos a Taquería La Misión. ¿Qué vamos a servirte hoy?' : 'Hello! Welcome to Taquería La Misión. What can I serve you today?';
+    const u=new SpeechSynthesisUtterance(txt);
+    u.lang = lang==='es' ? 'es-MX' : 'en-US';
+    const vs=speechSynthesis.getVoices().filter(v=>v.lang && v.lang.toLowerCase().startsWith(lang));
+    let pick=null;
+    if(g==='m') pick=vs.find(v=>/david|jorge|pablo|male|masculino|hombre/i.test(v.name));
+    else pick=vs.find(v=>/helena|lucia|paulina|female|femenina|mujer/i.test(v.name));
+    if(pick) u.voice=pick;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){}
+}
+function buildOverrides(){
+  const a=AVATARS[curAvatar];
+  const fm = lang==='es'
+    ? `¡Hola! Bienvenidos a Taquería La Misión. Soy ${a.name}. ¿Qué vamos a servirte hoy?`
+    : `Hello! Welcome to Taquería La Misión. I am ${a.name}. What can I serve you today?`;
+  return { firstMessage: fm, voice: curVoiceObj().spec };
+}
 
 /* ---------- menú táctil + orden ---------- */
 let activeSec='tacos';
@@ -718,13 +881,13 @@ function setLang(l){
   $('btnEn').classList.toggle('on', l==='en');
   $('brandSub').textContent=T().sub;
   $('liveBadge').textContent=T().badge;
-  $('callLabel').textContent = callActive ? T().callHangup : (callConnecting ? T().callConnecting : T().callBtn);
+  $('callLabel').textContent = callActive ? T().callHangup : (callConnecting ? T().callConnecting : T().callBtn + avName());
   $('playInviteTxt').textContent=T().tapLive;
   $('vidLoadingTxt').textContent=T().loadingVid;
   if(vapiState==='failed') vapiNote(T().vapiOff);
   $('simLabel').textContent=T().simBtn;
   $('usualLabel').textContent=T().usualBtn;
-  $('camStat').textContent = camOK ? T().camOn : T().camOff;
+  $('camStat').textContent = camOK ? T().camOn(avName()) : T().camOff(avName());
   $('menuTitle').textContent=T().menuTitle;
   $('orderTitle').textContent=T().orderTitle;
   $('dineHere').textContent=T().dineHere;
@@ -741,6 +904,7 @@ function setLang(l){
   $('viewOrderBtn').textContent=$('orderPanel').classList.contains('open')?T().hideOrder:T().viewOrder;
   $('footNote').textContent=T().foot;
   document.documentElement.lang=l;
+  renderAvatarPanel();
   renderTabs(); renderMenu(); renderOrderBar(); renderOrderPanel();
   if(!callActive && !callConnecting && !sessionActive) $('capText').textContent=T().wait;
   setState(avatarState);
@@ -786,7 +950,7 @@ function canAutoStart(){
 function setCallUI(){
   const b=$('callBtn'); if(!b) return;
   b.classList.toggle('incall', callActive);
-  $('callLabel').textContent = callActive ? T().callHangup : (callConnecting ? T().callConnecting : T().callBtn);
+  $('callLabel').textContent = callActive ? T().callHangup : (callConnecting ? T().callConnecting : T().callBtn + avName());
   b.disabled = callConnecting;
 }
 function vapiNote(msg){ const n=$('vapiNote'); if(n) n.textContent=msg||''; }
@@ -806,10 +970,13 @@ async function startCall(auto){
   callFinishDone=false;
   callConnecting=true; setCallUI(); vapiNote(T().callConnecting);
   setTimeout(()=>{ if(callConnecting && !callActive){ callConnecting=false; callFinishDone=true; setCallUI(); setState('idle'); vapiNote(T().vapiOff); if(callAuto){ console.warn('[Luna] el arranque automático no conectó; se vuelve a la invitación con botón.'); $('callBtn').classList.add('pulse'); } } }, 30000);
+  let voiceMissed=false;
   try{
-    await window.__vapiStart(VAPI_ASSISTANT_ID);
+    try{ await window.__vapiStart(VAPI_ASSISTANT_ID, buildOverrides()); }
+    catch(e1){ voiceMissed=true; await window.__vapiStart(VAPI_ASSISTANT_ID); }
     if(!callActive){ callActive=true; }
-    callConnecting=false; setCallUI(); vapiNote(T().inCall); setState('listening');
+    callConnecting=false; setCallUI(); vapiNote(T().inCall(avName(), AVATARS[curAvatar].gender)); setState('listening');
+    if(voiceMissed) toast(T().avVoiceFail);
   }catch(err){
     callConnecting=false; callActive=false; callFinishDone=true; setCallUI(); setState('idle');
     if(callAuto){ console.warn('[Luna] arranque automático rechazado por el navegador; se vuelve a la invitación con botón.', err); $('callBtn').classList.add('pulse'); }
@@ -836,7 +1003,7 @@ function finishCall(){
 window.LUNA_BRIDGE = {
   ready(){ vapiState='ready'; setCallUI(); if(!callActive) vapiNote(''); },
   failed(){ vapiState='failed'; setCallUI(); vapiNote(T().vapiOff); },
-  callStart(){ callActive=true; callConnecting=false; setCallUI(); vapiNote(T().inCall); setState('listening'); },
+  callStart(){ callActive=true; callConnecting=false; setCallUI(); vapiNote(T().inCall(avName(), AVATARS[curAvatar].gender)); setState('listening'); },
   callEnd(){ finishCall(); },
   speechStart(){ if(callActive) setState('speaking'); },
   speechEnd(){ if(callActive) setState('listening'); },
@@ -952,11 +1119,14 @@ function processCallOrder(){
 })();
 
 /* ---------- init ---------- */
+loadCajeroCfg();
 $('capText').textContent=T().wait;
 renderTabs(); renderMenu(); renderOrderBar();
 refreshUsualBtn();
 setCallUI(); vapiNote(T().vapiLoading);
 setState('idle');
+applyAvatarMedia();
+renderAvatarPanel();
 initCamera();
 initMicPerm();
 </script>
@@ -969,7 +1139,7 @@ initMicPerm();
     const Vapi=(mod.default && mod.default.default)||mod.default||mod.Vapi;
     if(!Vapi) throw new Error('Vapi export not found');
     const vapi=new Vapi('ddc53528-a22e-4f86-97b2-e7581678d998');
-    window.__vapiStart=(assistantId)=>vapi.start(assistantId);
+    window.__vapiStart=(assistantId, overrides)=>vapi.start(assistantId, overrides);
     window.__vapiStop=()=>vapi.stop();
     vapi.on('call-start', ()=>{ if(B()) B().callStart(); });
     vapi.on('call-end', ()=>{ if(B()) B().callEnd(); });
