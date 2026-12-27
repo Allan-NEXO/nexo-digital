@@ -204,6 +204,20 @@ footer{margin-top:22px; text-align:center; font-size:11.5px; color:#6fa8c9; lett
 .namerow input{flex:1; min-width:0; background:#fff; border:0; border-radius:10px; padding:11px 12px; font-size:15px; color:#111}
 .namerow button{background:var(--gold); color:#231600; border:0; font-weight:800; padding:0 14px; border-radius:10px; cursor:pointer; font-size:14px}
 .namerow button.ghost2{background:transparent; color:var(--cy3); border:1px solid var(--line)}
+
+/* ---------- v4: llamada de voz en vivo (Vapi) ---------- */
+.controls0{display:flex; gap:10px; margin-top:10px}
+.callbtn{flex:1; display:flex; align-items:center; justify-content:center; gap:9px;
+  background:linear-gradient(180deg,#ffc93c,#e0a526); color:#231600; border:1px solid rgba(255,217,122,.85);
+  font-size:17px; font-weight:800; padding:15px; border-radius:14px; cursor:pointer;
+  box-shadow:0 0 22px rgba(224,165,38,.45)}
+.callbtn:active{transform:scale(.98)}
+.callbtn.pulse{animation:callpulse 1.6s ease-in-out infinite}
+@keyframes callpulse{0%,100%{box-shadow:0 0 14px rgba(224,165,38,.35)}50%{box-shadow:0 0 36px rgba(224,165,38,.9)}}
+.callbtn.incall{background:linear-gradient(180deg,#ff5f6d,#d42b3a); color:#fff; border-color:rgba(255,160,170,.7);
+  box-shadow:0 0 18px rgba(255,80,90,.5); animation:none}
+.callbtn:disabled{opacity:.55}
+.vapinote{margin-top:7px; font-size:12px; color:#9fd4ef; text-align:center; min-height:15px}
 </style>
 </head>
 <body>
@@ -241,6 +255,10 @@ footer{margin-top:22px; text-align:center; font-size:11.5px; color:#6fa8c9; lett
     <p id="capText"></p>
   </div>
   <div class="statusline" id="statusLine"></div>
+  <div class="controls0">
+    <button class="callbtn" id="callBtn" onclick="toggleCall()">📞 <span id="callLabel">Hablar con Luna</span></button>
+  </div>
+  <div class="vapinote" id="vapiNote"></div>
   <div class="controls">
     <button class="micbtn" id="micBtn" onclick="toggleListen()">🎤 <span id="micLabel">Ordenar por voz</span></button>
     <button class="greetbtn" id="greetBtn" onclick="greet(true)">↻ <span id="greetLabel">Saludo</span></button>
@@ -373,7 +391,16 @@ const I18N = {
     secs:{tacos:'Tacos', platos:'Platos fuertes', bebidas:'Bebidas', postres:'Postres'},
     foot:'PROTOTIPO NEXO · CAJERA HOLOGRAMA · LOS PRECIOS SON DE DEMOSTRACIÓN',
     tHead:'ORDEN PARA COCINA', tThanks:'*** ¡GRACIAS! ***', tGo:'*** PARA LLEVAR ***', tHere:'*** PARA COMER AQUÍ ***', tClient:'CLIENTE: ',
-    reset:'Listo para el siguiente cliente. Acérquense y los saludo.'
+    reset:'Listo para el siguiente cliente. Acérquense y los saludo.',
+    callBtn:'Hablar con Luna', callHangup:'Colgar · Terminar llamada', callConnecting:'Conectando…',
+    invite:' Toca «Hablar con Luna» y platica conmigo en vivo, como con una persona.',
+    inCall:'Estás platicando con Luna en vivo. Pide hablando con naturalidad; al colgar, imprimo tu ticket.',
+    callEnded:'Llamada terminada. ¡Gracias!',
+    vapiLoading:'Conectando el servicio de voz en vivo…',
+    vapiOff:'La voz en vivo no está disponible ahorita. Puedes ordenar con la voz del equipo o tocando el menú; funciona igual.',
+    micDenied:'No pude acceder al micrófono. Revisa el permiso y toca «Hablar con Luna» de nuevo, o ordena tocando el menú.',
+    noOrderHeard:'Terminó la llamada y no alcancé a registrar una orden. Puedes hacerla tocando el menú, con gusto.',
+    orderFromCall:'¡Lista la orden de tu llamada! Revisa tu ticket.'
   },
   en:{ online:'ONLINE', speaking:'SPEAKING', listening:'LISTENING',
     sub:'Order hologram · NEXO',
@@ -414,7 +441,16 @@ const I18N = {
     secs:{tacos:'Tacos', platos:'Main dishes', bebidas:'Drinks', postres:'Desserts'},
     foot:'NEXO PROTOTYPE · HOLOGRAM CASHIER · PRICES ARE FOR DEMONSTRATION',
     tHead:'KITCHEN ORDER', tThanks:'*** THANK YOU! ***', tGo:'*** TO GO ***', tHere:'*** FOR HERE ***', tClient:'CUSTOMER: ',
-    reset:'Ready for the next customer. Walk up and I will greet you.'
+    reset:'Ready for the next customer. Walk up and I will greet you.',
+    callBtn:'Talk to Luna', callHangup:'Hang up · End call', callConnecting:'Connecting…',
+    invite:' Tap "Talk to Luna" and chat with me live, just like with a person.',
+    inCall:'You are chatting with Luna live. Just order naturally; when you hang up, I will print your ticket.',
+    callEnded:'Call ended. Thank you!',
+    vapiLoading:'Connecting the live voice service…',
+    vapiOff:'Live voice is not available right now. You can still order with the device voice or by tapping the menu; it works the same.',
+    micDenied:'I could not access the microphone. Check the permission and tap "Talk to Luna" again, or order by tapping the menu.',
+    noOrderHeard:'The call ended and I did not catch an order. You can place it by tapping the menu, gladly.',
+    orderFromCall:'Your order from the call is ready! Check your ticket.'
   }
 };
 
@@ -694,6 +730,17 @@ function daypart(){
 function onPresence(){
   if(sessionActive) return;
   sessionActive=true;
+  if(vapiState==='ready' && !callActive){
+    $('callBtn').classList.add('pulse');
+    if(profile && profile.name && profile.lines && profile.lines.length){
+      convState='usual';
+      speak(T().greetNamed(daypart(), profile.name, linesSummary(profile.lines)) + T().invite);
+    } else {
+      convState='ordering';
+      speak(T().greetTime(daypart()) + T().invite);
+    }
+    return;
+  }
   startHandsFree();
   if(profile && profile.name && profile.lines && profile.lines.length){
     convState='usual';
@@ -902,6 +949,189 @@ function handleUtterance(raw){
 }
 function parseVoice(raw){ handleUtterance(raw); }
 
+
+/* ---------- v4: voz en vivo con Vapi (conversación real por IA) ---------- */
+const VAPI_ASSISTANT_ID='50207d6d-5919-4f59-80ba-180ae22959bd';
+let vapiState='loading';        // loading | ready | failed
+let callActive=false, callConnecting=false, callFinishDone=true;
+let callUserTexts=[], callAssistantTexts=[], callReport=null;
+
+function setCallUI(){
+  const b=$('callBtn'); if(!b) return;
+  b.classList.toggle('incall', callActive);
+  $('callLabel').textContent = callActive ? T().callHangup : (callConnecting ? T().callConnecting : T().callBtn);
+  b.disabled = callConnecting;
+}
+function vapiNote(msg){ const n=$('vapiNote'); if(n) n.textContent=msg||''; }
+
+function toggleCall(){
+  if(callActive || callConnecting){ endCall(); return; }
+  startCall();
+}
+async function startCall(){
+  $('callBtn').classList.remove('pulse');
+  if(vapiState!=='ready' || !window.__vapiStart){
+    vapiNote(T().vapiOff); toast(T().vapiOff); return;
+  }
+  stopHandsFree();
+  callUserTexts=[]; callAssistantTexts=[]; callReport=null;
+  callFinishDone=false;
+  callConnecting=true; setCallUI(); vapiNote(T().callConnecting);
+  // guardia: si la conexión no se confirma en 30 s, se libera la UI con el aviso amable
+  setTimeout(()=>{ if(callConnecting && !callActive){ callConnecting=false; callFinishDone=true; setCallUI(); setState('idle'); vapiNote(T().vapiOff); } }, 30000);
+  try{
+    await window.__vapiStart(VAPI_ASSISTANT_ID);
+    if(!callActive){ callActive=true; }   // por si el evento call-start tarda más que la promesa
+    callConnecting=false; setCallUI(); vapiNote(T().inCall); setState('listening');
+  }catch(err){
+    callConnecting=false; callActive=false; callFinishDone=true; setCallUI(); setState('idle');
+    const m=((err && (err.message||err.type))||'')+'';
+    if(/microphone|getusermedia|permission|denied|notallowed|audio/i.test(m)){ vapiNote(T().micDenied); toast(T().micDenied); }
+    else { vapiNote(T().vapiOff); toast(T().vapiOff); }
+  }
+}
+function endCall(){
+  if(window.__vapiStop){ try{ window.__vapiStop(); }catch(e){} }
+  if(callConnecting && !callActive){ callConnecting=false; callFinishDone=true; setCallUI(); }
+  else if(callActive){ setTimeout(()=>{ finishCall(); }, 6000); }   // red de seguridad: si el evento call-end no llega, la UI se libera igual
+}
+function finishCall(){
+  if(callFinishDone) return; callFinishDone=true;
+  callActive=false; callConnecting=false; setCallUI(); setState('idle');
+  vapiNote(T().callEnded);
+  setTimeout(processCallOrder, 1200);   // margen por si llega el reporte de fin de llamada
+}
+
+/* puente con el módulo del SDK (script type=module al final del body) */
+window.LUNA_BRIDGE = {
+  ready(){ vapiState='ready'; setCallUI(); if(!callActive) vapiNote(''); },
+  failed(){ vapiState='failed'; setCallUI(); vapiNote(T().vapiOff); },
+  callStart(){ callActive=true; callConnecting=false; setCallUI(); vapiNote(T().inCall); setState('listening'); },
+  callEnd(){ finishCall(); },
+  speechStart(){ if(callActive) setState('speaking'); },
+  speechEnd(){ if(callActive) setState('listening'); },
+  transcript(role, text, isFinal){
+    if(!text) return;
+    if(role==='assistant'){
+      $('capText').textContent=text;
+      if(callActive) setState('speaking');
+      if(isFinal) callAssistantTexts.push(text);
+    } else {
+      $('statusLine').textContent='🎤 '+text;
+      if(isFinal) callUserTexts.push(text);
+    }
+  },
+  report(msg){ if(msg) callReport=msg; },
+  error(e){
+    const m=((e && (e.message||e.type||e.error))||'')+'';
+    if(/microphone|permission|denied|notallowed/i.test(m) && (callActive||callConnecting)){
+      vapiNote(T().micDenied); toast(T().micDenied);
+    }
+    if(/meeting has ended|ejected|call has ended/i.test(m)) finishCall();
+  }
+};
+
+/* ----- la orden al terminar la llamada ----- */
+function mergeCallLine(arr, p){
+  const key=p.id+'|'+(p.mods||[]).slice().sort().join(',');
+  const ex=arr.find(l=>(l.id+'|'+(l.mods||[]).slice().sort().join(','))===key);
+  if(ex) ex.qty+=p.qty; else arr.push({id:p.id, qty:p.qty, mods:(p.mods||[]).slice()});
+}
+function parseCallItem(raw){
+  if(raw && typeof raw==='object'){
+    const nm=raw.name||raw.nombre||raw.item||raw.platillo||'';
+    const q=parseInt(raw.qty||raw.cantidad||raw.quantity||1,10)||1;
+    const t=' '+norm(nm)+' ';
+    const hits=findHits(t);
+    if(!hits.length) return null;
+    return {id:hits[0].id, qty:q, mods:modsIn(t)};
+  }
+  const s=String(raw||'');
+  let qty=1, rest=s;
+  const m=s.match(/^\s*(\d+)\s*[x×]\s*(.+)$/i);
+  if(m){ qty=parseInt(m[1],10)||1; rest=m[2]; }
+  const t=' '+norm(rest).replace(/[,;]/g,' ')+' ';
+  const hits=findHits(t);
+  if(!hits.length) return null;
+  return {id:hits[0].id, qty, mods:modsIn(t)};
+}
+function extractStructuredOrder(report){
+  if(!report) return null;
+  const cand = report.analysis && report.analysis.structuredOutputs;
+  if(!cand) return null;
+  const vals = Array.isArray(cand) ? cand : Object.values(cand);
+  for(const v of vals){
+    if(!v) continue;
+    const r = (v.result!==undefined) ? v.result : v;
+    if(r && (Array.isArray(r.items) || typeof r.total==='number')) return r;
+  }
+  return null;
+}
+function orderFromStructured(so){
+  const out={lines:[], dining:null, name:null};
+  const items = Array.isArray(so.items) ? so.items : [];
+  for(const raw of items){
+    const p=parseCallItem(raw);
+    if(p) mergeCallLine(out.lines, p);
+  }
+  if(typeof so.para_llevar==='boolean') out.dining = so.para_llevar ? 'llevar' : 'aqui';
+  if(so.nombre_cliente && String(so.nombre_cliente).trim()) out.name=String(so.nombre_cliente).trim().slice(0,40);
+  return out;
+}
+function silentParseUtterance(raw, out){
+  let t=' '+norm(raw).replace(/[¿?¡!.,;:""]/g,' ').replace(/\s+/g,' ')+' ';
+  if(/(para llevar|to go)/.test(t)) out.dining='llevar';
+  else if(/(para comer aqui|comer aqui|para aqui|dine in|for here)/.test(t)) out.dining='aqui';
+  if(DONERE.test(t)) t=t.replace(DONERE,' ');
+  const remRe=/(?:quita(?:me)?|quitar|cancela|cancelar|mejor sin|sin el|sin la|sin los|sin las|no quiero|ya no quiero|remove|take off|without the)\s+([a-z0-9 ]+?)(?=\s+y\s+|\s+and\s+|$)/g;
+  let rm; const spans=[];
+  while((rm=remRe.exec(t))){
+    const id=searchItemIn(' '+rm[1]+' ');
+    if(id && out.lines.some(l=>l.id===id)){ out.lines=out.lines.filter(l=>l.id!==id); spans.push([rm.index, rm.index+rm[0].length]); }
+  }
+  if(spans.length){ const a=t.split(''); for(const [x,y] of spans) for(let i=x;i<y && i<a.length;i++) a[i]=' '; t=a.join(''); }
+  const hits=findHits(t);
+  let prevEnd=0;
+  hits.forEach((h,i)=>{
+    const q=qtyBefore(t, prevEnd, h.idx);
+    const segEnd = i+1<hits.length ? hits[i+1].idx : t.length;
+    const mods=modsIn(t.slice(h.idx+h.len, segEnd));
+    mergeCallLine(out.lines, {id:h.id, qty:q, mods});
+    prevEnd=h.idx+h.len;
+  });
+}
+function orderFromTranscript(){
+  const out={lines:[], dining:null, name:null};
+  for(const raw of callUserTexts){
+    silentParseUtterance(raw, out);
+    if(!out.name && /(me llamo|mi nombre es|my name is)/i.test(raw)){
+      const nm=extractName(raw);
+      if(nm) out.name=nm;
+    }
+  }
+  return out;
+}
+function processCallOrder(){
+  let ord=null;
+  const so=extractStructuredOrder(callReport);
+  if(so) ord=orderFromStructured(so);
+  if(!ord || !ord.lines.length) ord=orderFromTranscript();
+  if(!ord || !ord.lines.length){
+    convState='idle';
+    toast(T().noOrderHeard); speak(T().noOrderHeard);
+    return;
+  }
+  lines=ord.lines;
+  if(ord.dining) dining=ord.dining;
+  if(ord.name && (!profile || norm(profile.name)!==norm(ord.name))){
+    profile={name:ord.name, lines:[], dining:null};
+  }
+  renderMenu(); renderBar(); renderOrderList(); renderDining(); renderProfileBar();
+  convState='ordering';
+  toast(T().orderFromCall);
+  sendOrder();   // pinta el ticket; el total se recalcula ahí contra el menú en centavos
+}
+
 /* ---------- idioma ---------- */
 function setLang(l){
   lang=l;
@@ -910,6 +1140,8 @@ function setLang(l){
   $('brandSub').textContent=T().sub;
   $('micLabel').textContent = handsFree ? T().micStop : T().mic;
   $('greetLabel').textContent=T().greetBtn;
+  $('callLabel').textContent = callActive ? T().callHangup : (callConnecting ? T().callConnecting : T().callBtn);
+  if(vapiState==='failed') vapiNote(T().vapiOff);
   $('simLabel').textContent=T().simBtn;
   $('orderTitle').textContent=T().yourOrder;
   $('sendBtn').textContent=T().send;
@@ -946,7 +1178,35 @@ function setLang(l){
 /* ---------- init ---------- */
 renderTabs(); renderMenu(); renderBar(); renderOrderList(); renderDining(); renderProfileBar();
 $('capText').textContent=T().wait;
+setCallUI(); vapiNote(T().vapiLoading);
 initCamera();
+</script>
+
+<script type="module">
+(async()=>{
+  const B=()=>window.LUNA_BRIDGE;
+  try{
+    const mod=await import('https://cdn.jsdelivr.net/npm/@vapi-ai/web/+esm');
+    const Vapi=(mod.default && mod.default.default)||mod.default||mod.Vapi;
+    if(!Vapi) throw new Error('Vapi export not found');
+    const vapi=new Vapi('ddc53528-a22e-4f86-97b2-e7581678d998');
+    window.__vapiStart=(assistantId)=>vapi.start(assistantId);
+    window.__vapiStop=()=>vapi.stop();
+    vapi.on('call-start', ()=>{ if(B()) B().callStart(); });
+    vapi.on('call-end', ()=>{ if(B()) B().callEnd(); });
+    vapi.on('speech-start', ()=>{ if(B()) B().speechStart(); });
+    vapi.on('speech-end', ()=>{ if(B()) B().speechEnd(); });
+    vapi.on('message', (msg)=>{
+      if(!msg || !B()) return;
+      if(msg.type==='transcript'){ B().transcript(msg.role, msg.transcript||'', msg.transcriptType==='final'); }
+      else if(msg.type==='end-of-call-report'){ B().report(msg); }
+    });
+    vapi.on('error', (e)=>{ if(B()) B().error(e); });
+    if(B()) B().ready();
+  }catch(err){
+    if(B()) B().failed(err);
+  }
+})();
 </script>
 </body>
 </html>
