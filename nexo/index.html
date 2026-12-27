@@ -67,6 +67,27 @@ header{display:flex; align-items:center; justify-content:space-between; gap:10px
   -webkit-mask-image:linear-gradient(180deg,#000 80%,transparent 99%);
   mask-image:linear-gradient(180deg,#000 80%,transparent 99%)}
 .avatar video.vid.on{opacity:1}
+
+/* ---------- v4.6: invitación a reproducir + indicador «Cargando video…» ---------- */
+.playinvite{position:absolute; inset:0; z-index:6; display:none; flex-direction:column; align-items:center; justify-content:center;
+  gap:13px; background:rgba(2,16,30,.38); border:0; border-radius:20px; cursor:pointer; width:100%; height:100%;
+  font-family:inherit; -webkit-tap-highlight-color:transparent}
+.playinvite.show{display:flex}
+.playinvite .pbtn{width:88px; height:88px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 35% 30%, rgba(255,244,214,.95), rgba(245,214,123,.8) 55%, rgba(224,165,38,.9));
+  color:#3a2a03; font-size:38px; padding-left:7px;
+  box-shadow:0 0 0 0 rgba(224,165,38,.5); animation:invpulse 1.5s ease-out infinite}
+@keyframes invpulse{0%{box-shadow:0 0 0 0 rgba(224,165,38,.5)}70%{box-shadow:0 0 0 27px rgba(224,165,38,0)}100%{box-shadow:0 0 0 0 rgba(224,165,38,0)}}
+.playinvite .ptxt{color:#fff8e6; font-size:16.5px; font-weight:800; letter-spacing:.02em; text-align:center;
+  text-shadow:0 2px 10px rgba(0,10,20,.95); padding:0 14px; line-height:1.35}
+.vidloading{position:absolute; left:50%; bottom:14px; transform:translateX(-50%); z-index:5; display:none;
+  align-items:center; gap:8px; background:rgba(2,16,30,.72); border:1px solid rgba(245,214,123,.4);
+  color:#fdf3d7; font-size:12.5px; font-weight:700; letter-spacing:.03em; padding:7px 13px; border-radius:999px;
+  pointer-events:none; white-space:nowrap}
+.vidloading.show{display:flex}
+.vidloading .vspin{width:13px; height:13px; border-radius:50%; flex:none;
+  border:2px solid rgba(245,214,123,.3); border-top-color:#f5d67b; animation:vspin .8s linear infinite}
+@keyframes vspin{to{transform:rotate(360deg)}}
 .avatar::after{content:""; position:absolute; inset:0; border-radius:20px; pointer-events:none;
   background:linear-gradient(180deg, rgba(255,240,200,.05), rgba(120,225,255,.02) 55%, rgba(224,165,38,.12));
   box-shadow:inset 0 0 0 1px rgba(245,214,123,.25), inset 0 0 34px rgba(3,20,40,.35)}
@@ -173,9 +194,14 @@ footer{margin-top:22px; text-align:center; font-size:10.5px; letter-spacing:.14e
     <div class="beam"></div>
     <div class="avatar" id="avatar">
       <img class="ph" src="nexo-avatar.jpg?v=2" alt="Nexo, tu vendedor virtual">
-      <video class="vid" id="vidIdle" src="nexo-idle.mp4?v=2" muted loop playsinline autoplay preload="auto"></video>
-      <video class="vid" id="vidTalk" src="nexo-hablando.mp4?v=2" muted loop playsinline preload="auto"></video>
-      <video class="vid" id="vidListen" src="nexo-escuchando.mp4?v=2" muted loop playsinline preload="auto"></video>
+      <video class="vid" id="vidIdle" src="nexo-idle.mp4?v=3" muted loop playsinline autoplay preload="auto"></video>
+      <video class="vid" id="vidTalk" src="nexo-hablando.mp4?v=3" muted loop playsinline preload="metadata"></video>
+      <video class="vid" id="vidListen" src="nexo-escuchando.mp4?v=3" muted loop playsinline preload="metadata"></video>
+      <button class="playinvite" id="playInvite" onclick="dismissInvite()" aria-label="Reproducir video">
+        <span class="pbtn">▶</span>
+        <span class="ptxt" id="playInviteTxt">Toca para verlo en vivo</span>
+      </button>
+      <div class="vidloading" id="vidLoading"><span class="vspin"></span><span id="vidLoadingTxt">Cargando video…</span></div>
     </div>
     <div class="eq"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="base">
@@ -242,6 +268,7 @@ const I18N={
   es:{ sub:'Tu vendedor virtual', badge:'HOLOGRAMA EN VIVO', online:'EN LÍNEA', speaking:'HABLANDO', listening:'ESCUCHANDO',
     wait:'Hola, soy Nexo. Contesto las llamadas de tu negocio las 24 horas, agendo tus citas y ningún cliente se queda en espera. Toca «Hablar con Nexo» y pregúntame lo que quieras.',
     callBtn:'Hablar con Nexo', callHangup:'Colgar', callConnecting:'Conectando…',
+    tapLive:'Toca para verlo en vivo', loadingVid:'Cargando video…',
     simBtn:'Simular cliente', camOn:'📷 Cámara activa: Nexo te ve y te saluda solo', camOff:'📷 Sin cámara: toca «Hablar con Nexo»',
     camSearch:'📷 Buscando cámara…',
     vapiLoading:'Conectando el servicio de voz en vivo…',
@@ -261,6 +288,7 @@ const I18N={
   en:{ sub:'Your virtual sales rep', badge:'LIVE HOLOGRAM', online:'ONLINE', speaking:'SPEAKING', listening:'LISTENING',
     wait:'Hi, I am Nexo. I answer your business calls 24/7, book your appointments and no customer is ever left on hold. Tap "Talk to Nexo" and ask me anything.',
     callBtn:'Talk to Nexo', callHangup:'Hang up', callConnecting:'Connecting…',
+    tapLive:'Tap to see him live', loadingVid:'Loading video…',
     simBtn:'Simulate customer', camOn:'📷 Camera on: Nexo sees you and greets you on his own', camOff:'📷 No camera: tap "Talk to Nexo"',
     camSearch:'📷 Looking for camera…',
     vapiLoading:'Connecting the live voice service…',
@@ -296,12 +324,24 @@ function setState(st){
   $('capState').textContent = st==='speaking'?T().speaking : st==='listening'?T().listening : T().online;
   avatarState=st; showClip();
 }
+function boostClip(v){
+  /* v4.6: prioridad de ancho de banda — solo el idle baja completo al abrir;
+     hablando/escuchando van en metadata y se impulsan al iniciar la llamada
+     o al primer cambio a su estado. */
+  if(!v) return;
+  if(v.preload!=='auto'){ v.preload='auto'; try{ v.load(); }catch(e){} }
+}
 function showClip(){
   for(const key in CLIP_OF){
     const v=$(CLIP_OF[key]); if(!v) continue;
     const active = CLIP_OF[key]===CLIP_OF[avatarState];
     if(active){
-      if(v.dataset.ready==='1') v.classList.add('on');
+      /* v4.6: fuera el candado — «on» SIEMPRE, sin esperar dataset.ready.
+         Con el candado, en red lenta el clip tardaba en llegar a canplay y
+         la foto póster se quedaba para siempre. El fundido de opacidad
+         muestra el clip en cuanto llegan los fotogramas. */
+      v.classList.add('on');
+      boostClip(v);
       const p=v.play(); if(p&&p.catch) p.catch(()=>{});
     } else {
       v.classList.remove('on'); v.pause();
@@ -314,21 +354,54 @@ function tryPlay(v){
   try{ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
 }
 function armClipRetry(){
-  for(const key in CLIP_OF){ const v=$(CLIP_OF[key]); if(v) tryPlay(v); }
+  const v=$(CLIP_OF[avatarState]); if(v) tryPlay(v);
   showClip();
 }
 for(const key in CLIP_OF){
   const v=$(CLIP_OF[key]); if(!v) continue;
   clipTries[v.id]=0;
-  v.addEventListener('canplay', ()=>{ v.dataset.ready='1'; clipTries[v.id]=0; if(CLIP_OF[avatarState]===v.id) showClip(); });
+  const onReady=()=>{ v.dataset.ready='1'; clipTries[v.id]=0; if(CLIP_OF[avatarState]===v.id) showClip(); };
+  v.addEventListener('canplay', onReady);       /* solo re-afirma; nunca es requisito */
+  v.addEventListener('loadeddata', onReady);
   v.addEventListener('error', ()=>{
-    v.dataset.ready='0'; v.classList.remove('on');
+    v.dataset.ready='0';
     clipTries[v.id]=(clipTries[v.id]||0)+1;
     if(clipTries[v.id]<=2){ setTimeout(()=>{ try{ v.load(); }catch(e){} }, 1200*clipTries[v.id]); }
   }, true);
-  tryPlay(v);
+  if(CLIP_OF[avatarState]===v.id) tryPlay(v);   /* solo el idle arranca con la página */
 }
 window.addEventListener('pointerdown', armClipRetry);
+
+/* ---------- v4.6: watchdog honesto + indicador de carga ----------
+   La invitación «Toca para verlo en vivo» SOLO se retira cuando un clip
+   está reproduciendo de verdad (evento playing o currentTime avanzando
+   entre dos muestras). Un toque ya NO la descarta si el video sigue sin
+   correr: tocar solo reintenta la reproducción. Y mientras el clip activo
+   no llega a canplay se muestra «Cargando video…», para distinguir
+   "cargando" de "roto" en conexiones lentas. */
+let videoLive=false;
+function showInvite(){ if(!videoLive) $('playInvite').classList.add('show'); }
+function hideInvite(){ const b=$('playInvite'); if(b) b.classList.remove('show'); }
+function dismissInvite(){ armClipRetry(); }
+function showLoading(){ const el=$('vidLoading'); if(el) el.classList.add('show'); }
+function hideLoading(){ const el=$('vidLoading'); if(el) el.classList.remove('show'); }
+for(const key in CLIP_OF){
+  const v=$(CLIP_OF[key]); if(!v) continue;
+  v.addEventListener('playing', ()=>{ if(CLIP_OF[avatarState]===v.id){ videoLive=true; hideInvite(); hideLoading(); } });
+}
+let wdLastId=null, wdLastT=-1;
+setInterval(()=>{
+  const v=$(CLIP_OF[avatarState]); if(!v) return;
+  const advancing = wdLastId===v.id && !v.paused && v.readyState>=2 && v.currentTime>wdLastT;
+  wdLastId=v.id; wdLastT=v.currentTime;
+  if(advancing) videoLive=true;
+  if(advancing) hideLoading();
+  else if(v.readyState<3) showLoading();    /* aún no llega a canplay: está cargando */
+  else hideLoading();
+  if(videoLive) hideInvite();
+  else if(v.readyState>=3) showInvite();    /* ya hay datos y no corre: autoplay bloqueado */
+  else hideInvite();                         /* sigue descargando: manda el indicador de carga */
+}, 900);
 
 /* ---------- presencia: cámara frontal (réplica de Luna) ---------- */
 let camOK=false, prevFrame=null, motionStreak=0, lastMotionAt=Date.now();
@@ -396,6 +469,8 @@ function setLang(l){
   $('brandSub').textContent=T().sub;
   $('liveBadge').textContent=T().badge;
   $('callLabel').textContent = callActive ? T().callHangup : (callConnecting ? T().callConnecting : T().callBtn);
+  $('playInviteTxt').textContent=T().tapLive;
+  $('vidLoadingTxt').textContent=T().loadingVid;
   if(vapiState==='failed') vapiNote(T().vapiOff);
   $('simLabel').textContent=T().simBtn;
   $('camStat').textContent = camOK ? T().camOn : T().camOff;
@@ -470,6 +545,7 @@ async function startCall(auto){
   if(vapiState!=='ready' || !window.__vapiStart){
     vapiNote(T().vapiOff); toast(T().vapiOff); return;
   }
+  boostClip($('vidTalk')); boostClip($('vidListen'));   /* v4.6: los clips de la llamada bajan desde ya */
   callUserTexts=[]; callAssistantTexts=[]; callReport=null;
   callFinishDone=false;
   callConnecting=true; setCallUI(); vapiNote(T().callConnecting);
